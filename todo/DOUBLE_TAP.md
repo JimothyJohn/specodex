@@ -12,6 +12,15 @@ free-text shim (`coerce_protocol_string`, `_coerce_protocol_list`,
 `EncoderFeedback._coerce_legacy_freetext`) added in PR #116 (which
 also caught a real `_coerce_protocol_list` empty-string bug).
 
+**Open follow-up (2026-05-10):** the verifier-loop in `specodex/
+double_tap/` is *field-level* — it re-extracts when a known variant
+came out hollow on the field it was supposed to fill. A second
+flavor of "give Gemini another look" was prototyped on motors and
+needs productionizing. See **Part 8 — cross-page shared-field
+recovery** at the end of this doc, plus the experiment branch
+`experiment/motor-shared-field-backfill-20260510` for the running
+code.
+
 This doc has two things stapled together because they're driven by the
 same observation:
 
@@ -374,3 +383,189 @@ genuinely uncertain calls:
 
 **Linked board card:** none yet — open after Phase 1 lands so the
 card can link to a real branch + draft PR.
+
+---
+
+## Part 8 — follow-up: cross-page shared-field recovery
+
+**TL;DR.** The existing `specodex/double_tap/` verifier loop is
+*field-level*: "the catalog has product X, the first pass got X's
+torque but left X's encoder field hollow, re-extract X's encoder."
+It assumes the spec is *somewhere we already looked*. The follow-up
+prototype on `experiment/motor-shared-field-backfill-20260510`
+(commits `f8957e4` + `95622bb`) attacks the orthogonal failure mode:
+the spec exists on a page **we never sent to Gemini** because
+`page_finder` ranked it low. IP rating, frame size, warranty,
+motor mount pattern, certifications — these are typically printed
+ONCE at the front or back of a catalog and never repeated on
+per-variant detail pages, so the per-page extractor never sees them.
+
+### What got built
+
+Two small modules under `specodex/`:
+
+* **`family_backfill.py` (pass A)** — deterministic, no-LLM. After
+  `merge_per_page_products`, group records by `(manufacturer,
+  product_family, product_type)`. For each allowlisted shared field,
+  fill nulls **only when every non-null sibling agrees** on a single
+  value. Conservative: never overwrite, never speculate, log
+  conflicts. Allowlist defined per product type in
+  `SHARED_FIELDS_BY_TYPE`. Hooks in immediately after line 879 of
+  `specodex/scraper.py`.
+* **`field_recovery.py` + `field_recovery_live.py` (pass B)** —
+  keyword-driven page selector + focused Gemini call. For each field
+  still null after pass A, scan the PDF text for literal keyword
+  hits (e.g. `ip_rating` → "IP65", "ingress protection"; `warranty`
+  → "warranty", "limited warranty"). Slice PDF down to the matched
+  pages (PyMuPDF `insert_pdf`), build a partial Pydantic model with
+  just the missing fields, request **one** Gemini call with strict
+  "no inference, null otherwise" prompt + per-field page hints. Cap
+  at 10 pages per family, ≤3 per field. The user constraint that
+  drove this: "ONLY look again at pages that have a text match
+  against the schema. This is not a deep, wide search but rather a
+  target, specific confident second look at areas where there's
+  high confidence of data."
+
+### What we learned on the three motor fixtures
+
+Pass A bench (`scripts/bench_family_backfill.py`, cache-only): 0/252
+allowlisted-field × variant cells filled. The motor fixture catalogs
+miss shared fields *uniformly* across every variant in a family
+(every nidec D-Series record null on `ip_rating`, every omron R88M-G
+null on `release_year`, etc.) — there's no sibling with the value to
+draw consensus from. Pass A is correct and well-tested; the *patchy*
+failure mode it targets just doesn't manifest in motor catalogs we
+have. **Action item: bench pass A on a contactor or drive catalog
+where per-variant patchy nulls are more common.**
+
+Pass B live (`scripts/recover_motor_fields_live.py`, full sweep):
+
+| Fixture | Variants | Pages | Sliced | Recovered | Touched | Cost |
+|---|---:|---:|---:|---|---:|---:|
+| nidec-d-series-frameless     |  5 | 14 | 1 ( 7%) | `warranty = 1 year` | 5/5 | $0.00022 |
+| omron-g-series-servo-motors  | 13 | 10 | 4 (40%) | `ip_rating = 65`     | 13/13 | $0.00048 |
+| orientalmotor-nx-series      | 10 | 49 | 3 ( 6%) | (correctly nothing)  | 0/10  | $0.00037 |
+
+Total LLM spend: **$0.00108** for the full motor sweep. Cost
+discipline holds — a 49-page catalog became a 3-page focused call,
+not a re-feed of the whole document.
+
+### Real failure modes guarded against (with regression tests)
+
+Both surfaced during the live sweep:
+
+1. **Gemini emits the *string* `"null"` / `"N/A"` / `"TBD"`** instead
+   of a JSON null when it can't find a field. Bypasses
+   `Optional[str]` validation; would write `"null"` into every
+   family record. Filtered via `is_placeholder` (the same coercer
+   used by `ProductBase.PlaceholderSanitizedStr`). Caught on
+   orientalmotor's `frame_size` — Gemini correctly recognized
+   frame_size varies per variant in the NX series and tried to
+   return null, but emitted the literal text.
+2. **Schema-empty objects.** When the response schema requires a
+   nested object and the catalog page doesn't have the data,
+   Gemini fills the schema with every leaf null/`"unknown"` instead
+   of returning JSON null at the field level. Passes Pydantic
+   validation. Filtered via new `_is_empty_object` helper. Caught
+   on omron's `encoder_feedback_support` — first call recovered a
+   useful value with verbatim `raw` quote; second call (different
+   day, same page slice) returned the all-null stub.
+
+Tests live in `tests/unit/test_family_backfill.py` (13 cases) and
+`tests/unit/test_field_recovery.py` (18 cases). 31 total, all green.
+
+### How this composes with the existing `double_tap`
+
+Two complementary "second look" angles, run in this order on one
+ingest:
+
+1. First-pass per-page extraction → `merge_per_page_products`.
+2. **Pass A (family_backfill)** — fill nulls from sibling records
+   in the same family. Cheap; no LLM call.
+3. **`double_tap` verifier** — re-extract specific variants where
+   a *named* variant came out hollow on a field. Field-level,
+   variant-bound, primed prompt with first-pass priming block.
+4. **Pass B (field_recovery)** — keyword-pick pages we *didn't*
+   send first time; one focused call asking for family-shared
+   values only. Page-level, family-scoped, schema restricted.
+
+Pass A is conservative null-fill; pass B is targeted re-look at
+unseen pages; double_tap is "the page was right but Gemini missed."
+None of them overlap. All three should run on every ingest once
+productionized.
+
+### To-do
+
+P0 / unlocks the rest:
+
+- **Wire the new layers into `specodex/scraper.py`** behind a feature
+  flag (`SPECODEX_FIELD_RECOVERY=1`, mirroring the existing
+  `SPECODEX_DOUBLE_TAP=1`). Insertion point is right after
+  `parsed_models = merge_per_page_products(parsed_models)` at line
+  879. Order: pass A → pass B → existing double_tap → quality gate
+  → DB write. Telemetry into the ingest-log row (fields recovered,
+  pages used, tokens consumed).
+- **Open a board card** under "Specodex Orchestration" with
+  `Doc: todo/DOUBLE_TAP.md (Part 8)`. Size: M. P1.
+
+P1 / extends the data quality lift:
+
+- **Run pass A on contactor + drive fixtures.** Mitsubishi contactor
+  catalog and j5-filtered are likely candidates for the patchy
+  failure mode pass A actually targets. Update the bench script to
+  parameterize by product_type.
+- **Expand `SHARED_FIELDS_BY_TYPE` for drive / gearhead / contactor /
+  electric_cylinder / robot_arm.** Currently hand-curated for motor;
+  drive has a stub allowlist; the rest are empty. Each new type
+  needs: the field list, the keyword map in `FIELD_KEYWORDS`, and
+  one bench fixture exercise.
+- **Tighten the partial-schema response** so Gemini stops filling
+  empty stubs. Two options worth trying: (a) emit each field as a
+  separate top-level key with explicit `nullable: true` in the
+  Gemini schema (instead of letting the partial inherit nested
+  Pydantic shapes), (b) shorten the prompt's "if unsure, return
+  null" rule and put it BEFORE the per-field hints. The
+  `_is_empty_object` filter is a backstop, not a fix — preventing
+  the stub upstream is cheaper.
+- **Telemetry surface in godmode.** Add `pass_a_fields_filled`,
+  `pass_b_fields_recovered`, `pass_b_pages_used`, `pass_b_input_tokens`,
+  `pass_b_output_tokens` to the ingest-log row, surface in the
+  godmode panel alongside the existing double_tap counters. The
+  numbers tell us when to widen the keyword map vs the field
+  allowlist vs revisit the page selector.
+
+P2 / nice-to-haves:
+
+- **Move pass A + B into `specodex/double_tap/` as `passes/family.py`
+  and `passes/field_recovery.py`** if/when the namespace grows past
+  three modules. For now the flat layout is fine — premature
+  refactor.
+- **A unit-test gate that fails CI when a new product type is added
+  to `ProductType` without a `SHARED_FIELDS_BY_TYPE` entry.** Mirrors
+  the schema-compat snapshot drift gate. Cheap to write; prevents
+  the silent-skip pattern.
+- **Cross-page recovery for non-shared fields** — e.g. some catalogs
+  print torque curves on a page distinct from the parameter table,
+  and the per-page extractor misses the curve's peak/rated values.
+  Would need a per-variant variant of pass B (not family-level), and
+  a different prompt. **Not** in scope for this follow-up.
+
+### Files (on `experiment/motor-shared-field-backfill-20260510`)
+
+```
+specodex/family_backfill.py            pass A core
+specodex/field_recovery.py             pass B page selector
+specodex/field_recovery_live.py        pass B live extraction + filters
+tests/unit/test_family_backfill.py     pass A unit tests (13)
+tests/unit/test_field_recovery.py      pass B unit tests (18)
+scripts/bench_family_backfill.py       pass A cache-only bench
+scripts/preview_recovery_pages.py      pass B dry-run preview
+scripts/recover_motor_fields_live.py   pass B live sweep + report
+outputs/passb-motor-sweep-20260510.json  full live sweep result
+```
+
+### Linked board card
+
+None yet — open one alongside the wire-up PR. Title:
+`DOUBLE_TAP-followup: cross-page shared-field recovery (passes A+B)`.
+Body should reference `todo/DOUBLE_TAP.md` Part 8.
