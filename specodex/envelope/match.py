@@ -50,7 +50,6 @@ from typing import (
     Tuple,
 )
 
-_SEPARATORS = re.compile(r"[\s\-_./,()\[\]:;+#*]+")
 _TOKEN = re.compile(r"[A-Z]+|[0-9]+")
 
 _EXACT, _PREFIX, _INFIX = 3, 2, 1
@@ -176,6 +175,7 @@ def match_rows(
             try:
                 out[ri] = max(best_idx, key=lambda i: size_key(extractions[i][1]))
             except (TypeError, ValueError):
+                # size_key can't rank these payloads: leave the row unmatched.
                 pass
     return out
 
@@ -509,7 +509,7 @@ def select_envelope_pages(
         if (
             in_range(p)
             and isinstance(score, (int, float))
-            and score == score
+            and not math.isnan(score)
             and score >= min_drawing_score
         ):
             drawings.append((float(score), p))
