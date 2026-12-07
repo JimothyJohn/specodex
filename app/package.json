@@ -31,7 +31,7 @@
     "cdk:diff": "cd infrastructure && npm run diff"
   },
   "devDependencies": {
-    "concurrently": "^10.0.7"
+    "concurrently": "^10.1.0"
   },
   "engines": {
     "node": ">=22.22.2",
