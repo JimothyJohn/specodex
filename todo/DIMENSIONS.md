@@ -1,6 +1,6 @@
 # DIMENSIONS — physical envelope for every product, exact interface geometry for mating parts
 
-> **Status:** 🚧 in progress. Phase 1 shipped (#503). Phase 2 shipped (#508–#511) and applied to dev + staging on 2026-11-25. Phase 3 (interfaces) 📐 planned, waiting on TODO.md `interface-dims-tolerance`.
+> **Status:** 🚧 in progress. Phase 1 shipped (#503). Phase 2 shipped (#508–#511) and applied to dev + staging on 2026-11-25. Phase 3 (interfaces) 📐 planned; agreement rule decided 2026-12-12 (exact to printed precision).
 
 Nick, 2026-11-24: *"I want to have an idea of the physical form factor of what I'm
 ordering. Doesn't have to be 100% accurate since these aren't drawings but I should
@@ -121,9 +121,10 @@ Shared building block: a `ThreadSpec` model (`M12x1.0`, `M6x1.0`, `1/4-20 UNC`,
 Cross-check-or-withhold rule:
 
 1. **Standard frame known** (NEMA 17/23/34/42, IEC B5/B14, ISO 9409 flange): value
-   comes from a checked-in standards table. The drawing read must agree within
-   tolerance (0.05 mm) or the row is flagged for review, value withheld.
-2. **Proprietary frame:** two independent reads must agree — the drawing-page
+   comes from a checked-in standards table. The drawing read must match it exactly,
+   to the printed precision, or the row is flagged for review, value withheld.
+2. **Proprietary frame:** two independent reads must agree exactly, to the printed
+   precision — the drawing-page
    extraction and the spec-table extraction (or two drawing pages / a second pass).
    Agreement → store with `source_page`. Disagreement or single source → withhold.
 3. Withheld interface values render in the UI as "see drawing p.N" with the
@@ -131,5 +132,6 @@ Cross-check-or-withhold rule:
 4. Every stored interface value carries provenance (`source`: `standard` /
    `cross_checked`, page numbers).
 
-Open question for Nick (answer in this doc or TODO.md): is the 0.05 mm agreement
-tolerance right, or should agreement be exact-to-printed-precision?
+Decided 2026-12-12 (Nick, TODO.md `interface-dims-tolerance`): agreement means an
+exact match to the printed precision (14 and 14.0 agree; 14 and 14.05 do not). No
+numeric tolerance: these are fit dimensions, and a withheld value beats a wrong one.
