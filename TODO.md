@@ -15,7 +15,7 @@ Questions and tasks for Nick that agents can't decide alone. The backlog proper 
       by: claude session (dimensions)
       resolved: 2026-11-25 — Nick chose A in session. Shipped #508–#511; applied to dev (4,459 rows) and staging (1,897 rows). Coverage and accuracy notes in todo/DIMENSIONS.md Phase 2.
 
-- [ ] **Phase 3 interface dims: what agreement tolerance?** — Shaft, collet bore, pilot and thread values will be stored only when a standard table and the drawing agree, or two independent reads agree. Otherwise they're withheld behind a "see drawing p.N" link. Is 0.05 mm the right agreement tolerance, or must values match exactly to the printed precision?
+- [x] **Phase 3 interface dims: what agreement tolerance?** — Shaft, collet bore, pilot and thread values will be stored only when a standard table and the drawing agree, or two independent reads agree. Otherwise they're withheld behind a "see drawing p.N" link. Is 0.05 mm the right agreement tolerance, or must values match exactly to the printed precision?
       needs: Nick's call
       result: tolerance constant fixed in the Phase 3 cross-check
       options: 0.05 mm | exact to printed precision
@@ -23,3 +23,5 @@ Questions and tasks for Nick that agents can't decide alone. The backlog proper 
       id: interface-dims-tolerance
       asked: 2026-11-24
       by: claude session (dimensions)
+      answer: exact match to the printed precision
+      resolved: 2026-12-12 — Nick chose exact in session. Recorded in todo/DIMENSIONS.md Phase 3; nothing built yet.
