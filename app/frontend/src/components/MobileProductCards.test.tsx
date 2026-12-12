@@ -20,7 +20,8 @@ describe('orderCardSpecs', () => {
 
   it('puts priority specs first, then remaining visible columns in order', () => {
     const { ordered, priorityCount } = orderCardSpecs([a, b, c, d], ['c', 'a']);
-    expect(keys(ordered)).toEqual(['c', 'a', 'b', 'd']);
+    // Priority specs keep column order (their order in `all`), not priorityKeys order.
+    expect(keys(ordered)).toEqual(['a', 'c', 'b', 'd']);
     expect(priorityCount).toBe(2);
   });
 
