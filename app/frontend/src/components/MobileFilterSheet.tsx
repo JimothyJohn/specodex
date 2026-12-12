@@ -154,7 +154,10 @@ export function describeFilter(filter: FilterCriterion | null, unit: string): st
   }
   if (typeof filter.value === 'number' && filter.operator && filter.operator !== '=') {
     const op = filter.operator === '>=' ? '≥' : filter.operator === '<=' ? '≤' : filter.operator;
-    return `${op} ${formatNumber(filter.value)}${unit ? ` ${unit}` : ''}`;
+    // Grouped like the toolbar's filter chips ("≥ 1,000 mm"); formatNumber
+    // skips grouping below 10k because it also formats comma-joined lists.
+    const shown = filter.value.toLocaleString('en-US', { maximumFractionDigits: 3 });
+    return `${op} ${shown}${unit ? ` ${unit}` : ''}`;
   }
   return String(filter.value);
 }
