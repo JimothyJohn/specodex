@@ -89,9 +89,29 @@ export const COLUMN_ORDER: Partial<
   ],
   linear_actuator: [
     'manufacturer',
-    // Derivation-only type (no static getXxxAttributes list) — its spec
-    // columns auto-populate from records. `manufacturer` still pins here
-    // so it stays far-left, not alphabetized adrift.
+    // Sizing order: stroke → payload → thrust → acceleration →
+    // repeatability → environment (filters.ts:getLinearActuatorAttributes).
+    'stroke',
+    'max_work_load',
+    'max_push_force',
+    'max_acceleration',
+    'positioning_repeatability',
+    'operating_temp',
+    'ip_rating',
+    'cleanroom_class',
+    'operating_humidity_range',
+    'max_linear_speed',
+    // Guide ratings + static allowable moments — the inputs for
+    // guide-life / moment-load checks on the stage.
+    'dynamic_load_rating',
+    'static_load_rating',
+    'static_allowable_moment_pitching',
+    'static_allowable_moment_yawing',
+    'static_allowable_moment_rolling',
+    // Drive train.
+    'lead_screw_pitch',
+    'screw_diameter',
+    'rated_power',
     // Physical envelope (filters.ts:envelopeAttributes) — shown when populated.
     'max_dimension',
     'weight',
