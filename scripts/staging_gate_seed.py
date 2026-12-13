@@ -94,6 +94,9 @@ def main() -> int:
         )
         return 1
     site_url = stack_output(cfn, "SiteUrl") or stack_output(cfn, "CloudFrontUrl")
+    if not site_url:
+        print(f"{STACK} has neither a SiteUrl nor a CloudFrontUrl output.")
+        return 1
 
     login = None if args.rotate else ssm_get(ssm, SSM_LOGIN)
     token = None if args.rotate else ssm_get(ssm, SSM_TOKEN)
