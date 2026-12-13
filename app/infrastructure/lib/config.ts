@@ -5,7 +5,10 @@
 
 export interface DomainConfig {
   domainName: string;
-  certificateArn: string;
+  /** Existing us-east-1 ACM certificate. When unset, FrontendStack
+   *  creates a DNS-validated certificate for `domainName` in
+   *  `hostedZoneName` (staging does this; prod pins its own ARN). */
+  certificateArn?: string;
   hostedZoneName: string;
 }
 
@@ -44,9 +47,10 @@ export function getConfig(): AppConfig {
   }
 
   const domainName = process.env.DOMAIN_NAME;
-  const certificateArn = process.env.CERTIFICATE_ARN;
+  // `||` so an empty string from an unset Actions secret counts as unset.
+  const certificateArn = process.env.CERTIFICATE_ARN || undefined;
   let domain: DomainConfig | undefined;
-  if (domainName && certificateArn) {
+  if (domainName) {
     // HOSTED_ZONE_NAME is optional. For a 3+-part subdomain we default to
     // the parent (e.g. `app.example.com` → `example.com`). For a 2-part
     // apex (`specodex.com`) the parent would be `com`, which fromLookup
