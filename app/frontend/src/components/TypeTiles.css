@@ -1,0 +1,72 @@
+/* TypeTiles — product-type grid on the start screen. */
+
+.type-tiles {
+  list-style: none;
+  margin: 1rem 0 0 2.75rem;
+  padding: 0;
+  max-width: 860px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.type-tile {
+  width: 100%;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.type-tile:hover,
+.type-tile:focus-visible {
+  border-color: var(--accent-primary);
+  outline: none;
+}
+
+.type-tile-name {
+  font-family: var(--font-headline);
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.type-tile-count {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 700px) {
+  .type-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0.5rem 0 0;
+  }
+}
+
+/* Start screen wrapper: scrolls when the tiles outgrow a short viewport. */
+.start-screen {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 0.4rem 2rem;
+}
+
+/* With tiles underneath, the prompt is a heading, not a lone empty state. */
+.empty-state-minimal.with-tiles {
+  padding-bottom: 0.5rem;
+}
+
+@media (max-width: 900px) {
+  .type-tiles { margin-left: 0; }
+  .empty-state-minimal.with-tiles { padding-top: 1rem; }
+}

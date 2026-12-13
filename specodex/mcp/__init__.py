@@ -5,7 +5,7 @@ Thin, read-only wrappers over the same HTTPS endpoints the web UI calls
 LLM keys: anything that can reach the site can run this.
 
     uv run specodex-mcp            # stdio transport (Claude Code, Claude Desktop)
-    SPECODEX_API_URL=https://d1acboh655kvrt.cloudfront.net uv run specodex-mcp
+    SPECODEX_API_URL=<base url> uv run specodex-mcp   # another stage; staging is gated
 
 See specodex/mcp/server.py for the tool list.
 """

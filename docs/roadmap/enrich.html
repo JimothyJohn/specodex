@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Status (2026-05-10): prototype on experiment/motor-shared-field-backfill-20260510 (commits f8957e4 + 95622bb); needs production wire-up + bench coverage past mo">
+    <meta name="theme-color" content="#3A2C1C">
+    <title>Specodex — ENRICH — cross-page shared-field recovery for catalog ingest</title>
+    <link rel="icon" type="image/svg+xml" href="../logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-issue="ENRICH — CROSS-PAGE SHAR">
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="band">
+        <div class="band-inner">
+            <a class="band-brand" href="../index.html">
+                <svg class="band-mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect width="120" height="120" fill="#E8E2C9"/>
+                    <rect x="14" y="14" width="92" height="92" fill="none" stroke="#1A1A14" stroke-width="3"/>
+                    <rect x="14" y="14" width="92" height="22" fill="#3A2C1C"/>
+                    <rect x="62" y="60" width="40" height="10" fill="#A88A1C"/>
+                    <line x1="14" y1="56" x2="106" y2="56" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="14" y1="74" x2="106" y2="74" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="14" y1="92" x2="106" y2="92" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="60" y1="36" x2="60" y2="106" stroke="#1A1A14" stroke-width="2"/>
+                </svg>
+                <span class="wordmark">SPECODEX</span>
+            </a>
+            <nav class="band-nav" aria-label="Section">
+                <a href="../index.html">Catalog</a>
+                <a href="../roadmap.html">Roadmap</a>
+                <a href="https://github.com/JimothyJohn/specodex/blob/master/todo/ENRICH.md" rel="noreferrer">Source</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="doc-hero">
+            <div class="hero-tag">▮▮▮ ENRICH ▮▮▮</div>
+            <h1 class="hero-title">ENRICH — cross-page shared-field recovery for catalog ingest</h1>
+            <div class="doc-meta">
+                <span class="status-chip status-backlog">BACKLOG</span>
+                <span class="doc-source"><code>todo/ENRICH.md</code></span>
+            </div>
+        </section>
+
+        <article class="doc-body">
+<h1 id="enrich-cross-page-shared-field-recovery-for-catalog-ingest">ENRICH — cross-page shared-field recovery for catalog ingest</h1>
+<p><strong>Status (2026-05-10):</strong> prototype on <code>experiment/motor-shared-field-backfill-20260510</code> (commits <code>f8957e4</code> + <code>95622bb</code>); needs production wire-up + bench coverage past motors before landing.</p>
+<h2 id="premise">Premise</h2>
+<p>The per-page extraction pipeline does well on <strong>per-variant</strong> specs that live in spec-table cells (rated voltage, torque, current). It does poorly on <strong>family-shared</strong> specs that catalogs print <strong>once</strong> at the front or back and never repeat on the per-variant detail pages: IP rating, frame size, motor mount pattern, warranty, certifications, release year. <code>page_finder</code> ranks those intro / spec-summary pages low (no dense parameter table), so they never make it into the per-page LLM call, and every variant in the family ends up null on the field.</p>
+<p>Two complementary recovery layers fix this without re-feeding the whole catalog to Gemini:</p>
+<ul>
+<li><strong>Pass A — <code>family_backfill.py</code>.</strong> Deterministic, no LLM. After <code>merge_per_page_products</code>, group records by <code>(manufacturer, product_family, product_type)</code>. For each allowlisted shared field, fill nulls <strong>only when every non-null sibling agrees</strong> on a single value. Never overwrites; logs conflicts. Allowlist is per product type in <code>SHARED_FIELDS_BY_TYPE</code>.</li>
+<li><strong>Pass B — <code>field_recovery.py</code> + <code>field_recovery_live.py</code>.</strong> Keyword-driven page selector + focused Gemini call. For each field still null after pass A, scan PDF text for literal keyword hits (e.g. <code>ip_rating</code> → "IP65", "ingress protection"; <code>warranty</code> → "warranty", "limited warranty"). Slice PDF down to matched pages (PyMuPDF <code>insert_pdf</code>), build a partial Pydantic model with just the missing fields, request <strong>one</strong> Gemini call with strict "no inference, null otherwise" prompt + per-field page hints. Cap: ≤10 pages per family, ≤3 per field.</li>
+</ul>
+<p>The user constraint that drove pass B: <em>"ONLY look again at pages that have a text match against the schema. This is not a deep, wide search but rather a target, specific confident second look at areas where there's high confidence of data."</em> — the keyword map is the literal embodiment of that rule.</p>
+<h2 id="relationship-to-existing-second-look-patterns">Relationship to existing "second look" patterns</h2>
+<p>The <code>specodex/double_tap/</code> verifier loop (PR #91) is <strong>field-level</strong> and <strong>variant-bound</strong>: "the catalog has variant X, the first pass got X's torque but left X's encoder field hollow, re-extract X's encoder with a primed prompt." It assumes the spec is <em>somewhere we already looked</em>.</p>
+<p>ENRICH is <strong>page-level</strong> and <strong>family-scoped</strong>: "the entire family is null on <code>ip_rating</code>; the keyword 'IP65' appears on pages 1, 3, 4 we never sent; ask Gemini for the family-wide value from those pages."</p>
+<p>Run order on every ingest, once productionized:</p>
+<ol>
+<li>Per-page extraction → <code>merge_per_page_products</code>.</li>
+<li><strong>Pass A (family_backfill)</strong> — sibling consensus fill.</li>
+<li><strong><code>double_tap</code> verifier loop</strong> — variant-level re-extraction.</li>
+<li><strong>Pass B (field_recovery)</strong> — focused re-look at unseen pages for shared fields.</li>
+<li>Quality gate → DB write.</li>
+</ol>
+<p>None of the four steps overlap; each fills a different failure-mode pocket.</p>
+<h2 id="live-results-on-the-three-motor-fixtures">Live results on the three motor fixtures</h2>
+<p>Pass A (<code>scripts/bench_family_backfill.py</code>, cache-only): 0/252 cells filled. The motor fixture catalogs miss shared fields <em>uniformly</em> across every variant in a family — there's no sibling with the value to draw consensus from. Pass A is correct and well-tested; the <em>patchy</em> failure mode it targets just doesn't manifest in the motor catalogs we have. <strong>Action item: bench pass A on contactor / drive catalogs where per-variant patchy nulls should be more common.</strong></p>
+<p>Pass B live (<code>scripts/recover_motor_fields_live.py</code>, full sweep):</p>
+<table>
+<thead>
+<tr>
+<th>Fixture</th>
+<th style="text-align: right;">Variants</th>
+<th style="text-align: right;">Pages</th>
+<th style="text-align: right;">Sliced</th>
+<th>Recovered</th>
+<th style="text-align: right;">Touched</th>
+<th style="text-align: right;">Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nidec-d-series-frameless</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">1 ( 7%)</td>
+<td><code>warranty = 1 year</code></td>
+<td style="text-align: right;">5/5</td>
+<td style="text-align: right;">$0.00022</td>
+</tr>
+<tr>
+<td>omron-g-series-servo-motors</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">4 (40%)</td>
+<td><code>ip_rating = 65</code></td>
+<td style="text-align: right;">13/13</td>
+<td style="text-align: right;">$0.00048</td>
+</tr>
+<tr>
+<td>orientalmotor-nx-series</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">3 ( 6%)</td>
+<td>(correctly nothing — see below)</td>
+<td style="text-align: right;">0/10</td>
+<td style="text-align: right;">$0.00037</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total LLM spend: $0.00108</strong> for the full motor sweep. Cost discipline holds — a 49-page catalog became a 3-page focused call, not a re-feed of the whole document.</p>
+<h2 id="real-gemini-failure-modes-guarded-against-with-regression-tests">Real Gemini failure modes guarded against (with regression tests)</h2>
+<p>Both surfaced during the live sweep:</p>
+<ol>
+<li><strong>String <code>"null"</code> / <code>"N/A"</code> / <code>"TBD"</code> instead of JSON null.</strong> When Gemini can't find a field on the provided pages, it sometimes emits the literal text. Bypasses <code>Optional[str]</code> validation; would write <code>"null"</code> into every family record. Filtered via <code>is_placeholder</code> (the same coercer used by <code>ProductBase.PlaceholderSanitizedStr</code>). Caught on orientalmotor's <code>frame_size</code> — Gemini correctly recognized frame_size varies per variant in the NX series and tried to return null, but emitted the literal text.</li>
+<li><strong>Schema-empty objects.</strong> When the response schema requires a nested object and the catalog page doesn't have the data, Gemini fills the schema with every leaf null/<code>"unknown"</code> instead of returning JSON null at the field level. Passes Pydantic validation. Filtered via new <code>_is_empty_object</code> helper. Caught on omron's <code>encoder_feedback_support</code> — first call recovered a useful value with verbatim <code>raw</code> quote; second call (different day, same page slice) returned the all-null stub.</li>
+</ol>
+<p>Tests in <code>tests/unit/test_family_backfill.py</code> (13 cases) and <code>tests/unit/test_field_recovery.py</code> (18 cases). 31 total, all green.</p>
+<h2 id="to-do-in-dependency-order">To-do (in dependency order)</h2>
+<h3 id="p0-unlocks-the-rest">P0 — unlocks the rest</h3>
+<ul>
+<li><strong>Wire pass A + pass B into <code>specodex/scraper.py</code></strong> behind a feature flag (<code>SPECODEX_FIELD_RECOVERY=1</code>, mirroring the existing <code>SPECODEX_DOUBLE_TAP=1</code>). Insertion point is right after <code>parsed_models = merge_per_page_products(parsed_models)</code> at line 879. Order: pass A → pass B → existing double_tap → quality gate → DB write. Telemetry into the ingest-log row (fields recovered, pages used, tokens consumed). <strong>Open a board card</strong> alongside this PR.</li>
+</ul>
+<h3 id="p1-extends-the-data-quality-lift">P1 — extends the data quality lift</h3>
+<ul>
+<li><strong>Run pass A on contactor + drive fixtures.</strong> Mitsubishi contactor catalog and <code>j5-filtered</code> drive are likely candidates for the patchy failure mode pass A actually targets. Update <code>scripts/bench_family_backfill.py</code> to parameterize by product_type and add the contactor / drive cases.</li>
+<li><strong>Expand <code>SHARED_FIELDS_BY_TYPE</code></strong> for <code>drive</code>, <code>gearhead</code>, <code>contactor</code>, <code>electric_cylinder</code>, <code>robot_arm</code>. Currently hand-curated for <code>motor</code>; <code>drive</code> and <code>gearhead</code> have stub allowlists; the rest are empty. Each new type needs the allowlist, the keyword map in <code>FIELD_KEYWORDS</code>, and a bench fixture exercise.</li>
+<li><strong>Tighten the partial-schema response</strong> so Gemini stops filling empty stubs. Two options worth trying:</li>
+<li>Emit each field as a separate top-level key with explicit <code>nullable: true</code> in the Gemini schema (instead of letting the partial inherit nested Pydantic shapes — Gemini's known to dodge nullability when the schema asks for an object).</li>
+<li>Shorten the prompt's "if unsure, return null" rule and put it BEFORE the per-field hints, not after.</li>
+</ul>
+<p><code>_is_empty_object</code> is a backstop; preventing the stub upstream is cheaper.
+* <strong>Telemetry surface in godmode.</strong> Add <code>pass_a_fields_filled</code>, <code>pass_b_fields_recovered</code>, <code>pass_b_pages_used</code>, <code>pass_b_input_tokens</code>, <code>pass_b_output_tokens</code> to the ingest-log row, surface in the godmode panel alongside the existing double_tap counters. The numbers tell us when to widen the keyword map vs the field allowlist vs revisit the page selector.</p>
+<h3 id="p2-nice-to-haves">P2 — nice-to-haves</h3>
+<ul>
+<li><strong>Move pass A + B into <code>specodex/double_tap/</code> as <code>passes/family.py</code> and <code>passes/field_recovery.py</code></strong> if/when the namespace grows past three modules. For now the flat layout is fine — premature refactor.</li>
+<li><strong>Unit-test gate that fails CI when a new product type is added to <code>ProductType</code> without a <code>SHARED_FIELDS_BY_TYPE</code> entry.</strong> Mirrors the schema-compat snapshot drift gate. Cheap to write; prevents the silent-skip pattern (where pass A noops because the type isn't in the map).</li>
+<li><strong>Cross-page recovery for non-shared fields</strong> — e.g. some catalogs print torque curves on a page distinct from the parameter table, and the per-page extractor misses the curve's peak/rated values. Would need a per-variant variant of pass B (not family-level), and a different prompt. <strong>Not</strong> in scope for ENRICH; would belong in a follow-on doc.</li>
+</ul>
+<h2 id="files-on-experimentmotor-shared-field-backfill-20260510">Files (on <code>experiment/motor-shared-field-backfill-20260510</code>)</h2>
+<pre><code>specodex/family_backfill.py            pass A core
+specodex/field_recovery.py             pass B page selector
+specodex/field_recovery_live.py        pass B live extraction + filters
+tests/unit/test_family_backfill.py     pass A unit tests (13)
+tests/unit/test_field_recovery.py      pass B unit tests (18)
+scripts/bench_family_backfill.py       pass A cache-only bench
+scripts/preview_recovery_pages.py      pass B dry-run preview
+scripts/recover_motor_fields_live.py   pass B live sweep + report
+outputs/passb-motor-sweep-20260510.json  full live sweep result
+</code></pre>
+<h2 id="linked-board-card">Linked board card</h2>
+<p>None yet — open one alongside the wire-up PR. Title: <code>ENRICH: cross-page shared-field recovery (passes A+B)</code>. Body: <code>Doc: todo/ENRICH.md</code>.</p>
+        </article>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <a class="footer-link" href="../roadmap.html">← Back to roadmap</a>
+            <span class="footer-rule" aria-hidden="true"></span>
+            <a class="footer-link" href="https://github.com/JimothyJohn/specodex/blob/master/todo/ENRICH.md" rel="noreferrer">Edit on GitHub</a>
+        </div>
+    </footer>
+</body>
+</html>

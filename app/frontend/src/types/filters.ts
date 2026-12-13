@@ -672,6 +672,47 @@ export const getElectricCylinderAttributes = (): AttributeMetadata[] => [
   ...envelopeAttributes('electric_cylinder'),
 ];
 
+// Linear actuator (rodless stage) default-visible set, in the order a
+// stage gets sized: stroke → payload → thrust → acceleration →
+// repeatability → environment. Labels follow TOYO's spec tables
+// ("Payload", "Rated thrust", "Ambient temperature"). Speed, the guide
+// load ratings and the static allowable moments follow without
+// `defaultVisible`, so the fill-rate rule and the column cap decide them
+// (they are the inputs for guide-life checks). `max_acceleration` has no
+// static unit on purpose: TOYO publishes it in both G and m/s², so the
+// header takes each row's own unit. See specodex/models/linear_actuator.py.
+const LA = 'linear_actuator';
+export const getLinearActuatorAttributes = (): AttributeMetadata[] => [
+  { key: 'manufacturer', displayName: 'Manufacturer', type: 'string', applicableTypes: [LA], defaultVisible: true },
+  { key: 'part_number', displayName: 'Part Number', type: 'string', applicableTypes: [LA] },
+  { key: 'type', displayName: 'Type', type: 'string', applicableTypes: [LA] },
+  { key: 'series', displayName: 'Series', type: 'string', applicableTypes: [LA] },
+  { key: 'stroke', displayName: 'Stroke', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm', defaultVisible: true },
+  { key: 'max_work_load', displayName: 'Payload', type: 'object', applicableTypes: [LA], nested: true, unit: 'kg', defaultVisible: true },
+  { key: 'max_push_force', displayName: 'Thrust', type: 'object', applicableTypes: [LA], nested: true, unit: 'N', defaultVisible: true },
+  { key: 'max_acceleration', displayName: 'Acceleration', type: 'object', applicableTypes: [LA], nested: true, defaultVisible: true },
+  { key: 'positioning_repeatability', displayName: 'Repeatability', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm', defaultVisible: true },
+  { key: 'operating_temp', displayName: 'Ambient Temperature', type: 'range', applicableTypes: [LA], nested: true, unit: '°C', defaultVisible: true },
+  { key: 'ip_rating', displayName: 'IP Rating', type: 'number', applicableTypes: [LA] },
+  { key: 'cleanroom_class', displayName: 'Cleanroom Class', type: 'string', applicableTypes: [LA] },
+  { key: 'operating_humidity_range', displayName: 'Ambient Humidity', type: 'object', applicableTypes: [LA], nested: true, unit: '%' },
+  { key: 'max_linear_speed', displayName: 'Max Speed', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm/s' },
+  { key: 'dynamic_load_rating', displayName: 'Dynamic Load Rating', type: 'object', applicableTypes: [LA], nested: true, unit: 'N' },
+  { key: 'static_load_rating', displayName: 'Static Load Rating', type: 'object', applicableTypes: [LA], nested: true, unit: 'N' },
+  { key: 'static_allowable_moment_pitching', displayName: 'Allowable Moment Pitch', type: 'object', applicableTypes: [LA], nested: true, unit: 'Nm' },
+  { key: 'static_allowable_moment_yawing', displayName: 'Allowable Moment Yaw', type: 'object', applicableTypes: [LA], nested: true, unit: 'Nm' },
+  { key: 'static_allowable_moment_rolling', displayName: 'Allowable Moment Roll', type: 'object', applicableTypes: [LA], nested: true, unit: 'Nm' },
+  { key: 'holding_force', displayName: 'Holding Force', type: 'object', applicableTypes: [LA], nested: true, unit: 'N' },
+  { key: 'actuation_mechanism', displayName: 'Drive Mechanism', type: 'string', applicableTypes: [LA] },
+  { key: 'lead_screw_pitch', displayName: 'Lead', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm' },
+  { key: 'screw_diameter', displayName: 'Screw Diameter', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm' },
+  { key: 'backlash', displayName: 'Backlash', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm' },
+  { key: 'motor_type', displayName: 'Motor Type', type: 'string', applicableTypes: [LA] },
+  { key: 'rated_power', displayName: 'Motor Power', type: 'object', applicableTypes: [LA], nested: true, unit: 'W' },
+  { key: 'rotor_inertia', displayName: 'Rotor Inertia', type: 'object', applicableTypes: [LA], nested: true, unit: 'kg·cm²' },
+  ...envelopeAttributes(LA),
+];
+
 // Inductive sensor default-visible set: size + sensing distance + mounting +
 // output + supply + frequency is the selection profile every vendor's
 // selection table leads with. Electrical fine print (leakage, voltage drop,
@@ -745,6 +786,7 @@ export const getAttributesForType = (productType: ProductType): AttributeMetadat
   if (productType === 'gearhead') return getGearheadAttributes();
   if (productType === 'contactor') return getContactorAttributes();
   if ((productType as string) === 'electric_cylinder') return getElectricCylinderAttributes();
+  if ((productType as string) === 'linear_actuator') return getLinearActuatorAttributes();
   if ((productType as string) === 'inductive_sensor') return getInductiveSensorAttributes();
   if (productType === 'datasheet') return getDatasheetAttributes();
 

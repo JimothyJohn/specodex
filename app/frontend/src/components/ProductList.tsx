@@ -33,6 +33,10 @@ import FeedbackModal from './ui/FeedbackModal';
 import { ProgressBar } from './ui/ProgressBar';
 import type { FeedbackCategory } from '../utils/feedback';
 import { ADJACENT_TYPES, BuildSlot, check as compatCheck } from '../utils/compat';
+import { useIsNarrow } from '../utils/useIsNarrow';
+import TypeTiles from './TypeTiles';
+import MobileProductCards, { orderCardSpecs } from './MobileProductCards';
+import MobileFilterSheet from './MobileFilterSheet';
 
 /**
  * The state slices ProductList resets when the user picks a new product
@@ -163,6 +167,11 @@ export default function ProductList() {
   // (the one commercial surface that survived the 2026-07-24 removal:
   // registry facts are citation-required, unlike the per-product data).
   const [vendorDrawerFor, setVendorDrawerFor] = useState<string | null>(null);
+  // Phone widths swap the spec table for cards and move the per-column
+  // filter controls into a full-screen sheet (the table is ~3x wider
+  // than a phone and its filters live in the column headers).
+  const isNarrow = useIsNarrow();
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   // Both densities use infinite scroll; the reveal step is
   // density-driven (compact rows are shorter, so a step has to be
   // bigger to outrun the viewport). The discrete cozy pager retired
@@ -696,6 +705,14 @@ export default function ProductList() {
     };
   });
 
+  // Card specs: whatever the user is filtering / sorting on leads, then
+  // the table's own column order.
+  const cardSpecs = orderCardSpecs(visibleColumnAttributes, [
+    ...filters.filter(f => f.value !== undefined).map(f => f.attribute),
+    ...sorts.map(s => s.attribute),
+  ], columnAttributes);
+  const activeRuleCount = filters.filter(f => f.value !== undefined).length + sorts.length;
+
   const handleProductClick = (product: Product, event: React.MouseEvent) => {
     setClickPosition({ x: event.clientX, y: event.clientY });
     setSelectedProduct(product);
@@ -889,6 +906,15 @@ export default function ProductList() {
                 </button>
               </Tooltip>
             )}
+            {isNarrow && productType && products.length > 0 && (
+              <button
+                type="button"
+                className="mobile-filter-btn"
+                onClick={() => setFilterSheetOpen(true)}
+              >
+                Filter &amp; sort{activeRuleCount > 0 ? ` (${activeRuleCount})` : ''}
+              </button>
+            )}
             {filters.length > 0 && (
               <Tooltip content="Clear all filters and sorts">
                 <button
@@ -930,7 +956,8 @@ export default function ProductList() {
           /* Nothing to show at all. The filters-eliminated-everything
              case is NOT here on purpose — it renders inside the grid
              below so the column headers (the filter controls) survive. */
-          <div className="empty-state-minimal">
+          <div className="start-screen">
+          <div className={`empty-state-minimal${listBody === 'pick-type' ? ' with-tiles' : ''}`}>
             <p>
               {listBody === 'pick-type'
                 ? 'Select a product type to begin'
@@ -953,6 +980,13 @@ export default function ProductList() {
                 </button>
               </div>
             )}
+          </div>
+          {listBody === 'pick-type' && (
+            <TypeTiles
+              categories={categories}
+              onPick={(type) => handleProductTypeChange(type as ProductType)}
+            />
+          )}
           </div>
         ) : (
           <>
@@ -1004,6 +1038,15 @@ export default function ProductList() {
               </div>
             )}
             <div className="product-grid-scroll">
+            {isNarrow ? (
+              <MobileProductCards
+                products={paginatedProducts}
+                specs={cardSpecs.ordered}
+                priorityCount={cardSpecs.priorityCount}
+                unitSystemFor={unitSystemFor}
+                onOpen={handleProductClick}
+              />
+            ) : (
             <div className={`product-grid density-${rowDensity}`}>
             {/* Column headers */}
             <div className="product-grid-headers">
@@ -1164,6 +1207,7 @@ export default function ProductList() {
                 </div>
               ))}
             </div>
+            )}
 
             {listBody === 'no-match' && (
               /* Filters eliminated every row. Headers above stay mounted
@@ -1249,6 +1293,19 @@ export default function ProductList() {
         isOpen={showColumnSelector}
         anchorElement={addColumnBtnRef}
         cursorPosition={columnSelectorCursor}
+      />
+
+      <MobileFilterSheet
+        open={isNarrow && filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        attributes={visibleColumnAttributes}
+        allAttributes={columnAttributes}
+        products={gearedSource}
+        filters={filters}
+        sorts={sorts}
+        matchCount={filteredProducts.length}
+        onFiltersChange={(update) => setFilters(update)}
+        onSortsChange={setSorts}
       />
 
       <FeedbackModal

@@ -344,11 +344,25 @@ def install_node_deps() -> None:
     run(["npm", "ci", "--silent", "--no-audit", "--no-fund"], cwd=APP)
 
 
+# Cookie the staging access gate accepts (app/infrastructure/lib/edge/
+# staging-gate.ts). Set STAGING_GATE_TOKEN to reach a gated stage.
+STAGING_GATE_COOKIE = "specodex_gate"
+
+
+def _health_request(url: str) -> Request:
+    """GET <url>/health, carrying the staging gate cookie when configured."""
+    req = Request(f"{url}/health")
+    token = os.environ.get("STAGING_GATE_TOKEN")
+    if token:
+        req.add_header("Cookie", f"{STAGING_GATE_COOKIE}={token}")
+    return req
+
+
 def health_check(url: str, retries: int = 30) -> bool:
     """Poll a health endpoint. Return True if it responds 200."""
     for _ in range(retries):
         try:
-            req = Request(f"{url}/health")
+            req = _health_request(url)
             with urlopen(req, timeout=2) as resp:
                 if resp.status == 200:
                     return True
@@ -368,7 +382,7 @@ def health_check_verbose(url: str, retries: int) -> tuple[bool, int]:
     last_code = 0
     for _ in range(retries):
         try:
-            req = Request(f"{url}/health")
+            req = _health_request(url)
             with urlopen(req, timeout=2) as resp:
                 last_code = resp.status
                 if last_code == 200:
@@ -690,6 +704,14 @@ def cmd_verify(args: argparse.Namespace) -> None:
             "AWS_REGION", "us-east-1"
         )
         synth_env = deploy_environment(stage, stage_env, account_id, region)
+        if account_id == _SYNTH_PLACEHOLDER_ACCOUNT:
+            # The custom domain needs a Route53 zone lookup, cached in
+            # cdk.context.json per real account only; under the placeholder
+            # the CLI would try a live lookup with no credentials. Synth
+            # without it here; the infra jest suite covers the domain +
+            # managed-certificate branch with explicit context.
+            for key in ("DOMAIN_NAME", "HOSTED_ZONE_NAME", "CERTIFICATE_ARN"):
+                synth_env.pop(key, None)
         build_deploy_artifacts(install=False)
 
         info("Deploy build: cdk synth (no AWS calls, no mutation)")
@@ -821,13 +843,23 @@ def lambda_bundle_manifest(package_json: dict) -> dict:
     return manifest
 
 
+# Staging's public hostname. Not secret, and identical for a CI deploy and a
+# local one — a staging deploy without it would strip the alias off the
+# distribution. The Frontend stack creates the DNS-validated certificate.
+STAGING_DOMAIN = {
+    "DOMAIN_NAME": "staging.specodex.advin.io",
+    "HOSTED_ZONE_NAME": "advin.io",
+}
+
+
 def deploy_environment(
     stage: str, stage_env: dict[str, str], account_id: str, region: str
 ) -> dict[str, str]:
     """Env passed to every CDK invocation (synth, bootstrap, deploy).
 
-    os.environ > app/.env.<stage> for the domain keys; prod refuses to
-    proceed without DOMAIN_NAME + CERTIFICATE_ARN.
+    os.environ > app/.env.<stage> > STAGING_DOMAIN (staging only) for the
+    domain keys; prod refuses to proceed without DOMAIN_NAME +
+    CERTIFICATE_ARN.
     """
     deploy_env = {
         "STAGE": stage,
@@ -846,8 +878,9 @@ def deploy_environment(
     # the zone via Route53 ListHostedZonesByName at synth time.
     required_domain_keys = ("DOMAIN_NAME", "CERTIFICATE_ARN")
     optional_domain_keys = ("HOSTED_ZONE_NAME",)
+    stage_defaults = STAGING_DOMAIN if stage == "staging" else {}
     for key in required_domain_keys + optional_domain_keys:
-        val = os.environ.get(key) or stage_env.get(key)
+        val = os.environ.get(key) or stage_env.get(key) or stage_defaults.get(key)
         if val:
             deploy_env[key] = val
 

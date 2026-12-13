@@ -18,6 +18,7 @@ import { SiteWebAcl } from './waf/site-web-acl';
 import { SiteResponseHeadersPolicy } from './headers/site-response-headers-policy';
 import { WafAlarms } from './waf/waf-alarms';
 import { SPA_REWRITE_FUNCTION_CODE } from './edge/spa-rewrite';
+import { StagingGate } from './edge/staging-gate';
 import * as path from 'path';
 
 export interface FrontendStackProps extends cdk.StackProps {
@@ -50,10 +51,29 @@ export class FrontendStack extends cdk.Stack {
     // S3 origin for frontend assets
     const s3Origin = origins.S3BucketOrigin.withOriginAccessControl(bucket);
 
-    // Resolve ACM certificate for CloudFront (must be in us-east-1)
-    const certificate = config.domain
-      ? acm.Certificate.fromCertificateArn(this, 'SiteCertificate', config.domain.certificateArn)
+    // Hosted zone for the custom domain. fromLookup resolves the zone by
+    // name at synth time and caches it in cdk.context.json (committed).
+    // Requires the deploy role to have route53:ListHostedZonesByName +
+    // route53:GetHostedZone.
+    const hostedZone = config.domain
+      ? route53.HostedZone.fromLookup(this, 'HostedZone', {
+          domainName: config.domain.hostedZoneName,
+        })
       : undefined;
+
+    // ACM certificate for CloudFront (must be in us-east-1). Prod pins an
+    // existing certificate by ARN; a stage without one (staging) gets a
+    // DNS-validated certificate that CloudFormation validates in the
+    // hosted zone itself.
+    let certificate: acm.ICertificate | undefined;
+    if (config.domain?.certificateArn) {
+      certificate = acm.Certificate.fromCertificateArn(this, 'SiteCertificate', config.domain.certificateArn);
+    } else if (config.domain && hostedZone) {
+      certificate = new acm.Certificate(this, 'ManagedSiteCertificate', {
+        domainName: config.domain.domainName,
+        validation: acm.CertificateValidation.fromDns(hostedZone),
+      });
+    }
 
     // Edge WAF (Phase 5b). Rate limits + AWS managed common rules.
     // Prod-only by default: WAF standing fees are ~$8/mo per stage
@@ -99,13 +119,31 @@ export class FrontendStack extends cdk.Stack {
       });
     }
 
+    // Access gate (edge/staging-gate.ts). On by default for staging only;
+    // STAGE_GATE_ENABLED overrides in both directions. When on, its
+    // site function also does the SPA rewrite (one viewer-request
+    // function per behavior).
+    // Strict on purpose: a stray `0`/`off` must not silently put an
+    // empty, fail-closed gate in front of prod.
+    const gateFlag = (process.env.STAGE_GATE_ENABLED ?? '').toLowerCase();
+    if (gateFlag && gateFlag !== 'true' && gateFlag !== 'false') {
+      throw new Error(`STAGE_GATE_ENABLED must be 'true' or 'false', got '${process.env.STAGE_GATE_ENABLED}'`);
+    }
+    const gateEnabled = gateFlag ? gateFlag === 'true' : config.stage === 'staging';
+    const gate = gateEnabled ? new StagingGate(this, 'StagingGate') : undefined;
+
     // SPA routing for the S3 behavior only. See edge/spa-rewrite.ts for
     // why this is not a distribution-level errorResponses rule.
-    const spaRewrite = new cloudfront.Function(this, 'SpaRewrite', {
-      code: cloudfront.FunctionCode.fromInline(SPA_REWRITE_FUNCTION_CODE),
-      runtime: cloudfront.FunctionRuntime.JS_2_0,
-      comment: 'Rewrite client-side routes to /index.html (S3 behavior only)',
-    });
+    const siteRequestFunction = gate
+      ? gate.siteFunction
+      : new cloudfront.Function(this, 'SpaRewrite', {
+          code: cloudfront.FunctionCode.fromInline(SPA_REWRITE_FUNCTION_CODE),
+          runtime: cloudfront.FunctionRuntime.JS_2_0,
+          comment: 'Rewrite client-side routes to /index.html (S3 behavior only)',
+        });
+    const apiFunctionAssociations = gate
+      ? { functionAssociations: [{ function: gate.apiFunction, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }] }
+      : {};
 
     // CloudFront distribution
     this.distribution = new cloudfront.Distribution(this, 'Distribution', {
@@ -115,7 +153,7 @@ export class FrontendStack extends cdk.Stack {
         viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
         functionAssociations: [
-          { function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
+          { function: siteRequestFunction, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST },
         ],
         ...(responseHeadersPolicy ? { responseHeadersPolicy } : {}),
       },
@@ -126,6 +164,7 @@ export class FrontendStack extends cdk.Stack {
           allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          ...apiFunctionAssociations,
           ...(responseHeadersPolicy ? { responseHeadersPolicy } : {}),
         },
         '/health': {
@@ -134,6 +173,7 @@ export class FrontendStack extends cdk.Stack {
           allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD,
           cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
           originRequestPolicy: cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          ...apiFunctionAssociations,
           ...(responseHeadersPolicy ? { responseHeadersPolicy } : {}),
         },
       },
@@ -148,17 +188,9 @@ export class FrontendStack extends cdk.Stack {
       // spaRewrite function on the default behavior instead.
     });
 
-    // Route53 A record: www.specodex.com → CloudFront
-    //
-    // fromLookup resolves the zone by name at synth time and caches the
-    // result in cdk.context.json (committed to the repo). No HOSTED_ZONE_ID
-    // secret to keep in sync, no class of "wrong-zone" bug. Requires the
-    // deploy role to have route53:ListHostedZonesByName + route53:GetHostedZone.
-    if (config.domain) {
-      const hostedZone = route53.HostedZone.fromLookup(this, 'HostedZone', {
-        domainName: config.domain.hostedZoneName,
-      });
-
+    // Route53 A record: <domain> → CloudFront (www.specodex.com on prod,
+    // staging.specodex.advin.io on staging).
+    if (config.domain && hostedZone) {
       new route53.ARecord(this, 'SiteAliasRecord', {
         zone: hostedZone,
         recordName: config.domain.domainName,

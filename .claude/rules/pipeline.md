@@ -47,10 +47,9 @@ All run through `./Quickstart <cmd>`; `./Quickstart <cmd> --help` for flags. Dry
 
 ## MCP server
 
-`specodex/mcp/` exposes the public catalog API as MCP tools so an LLM client (Claude Code, Claude Desktop, anything speaking MCP) can query the same data the web UI shows. It is a thin, read-only HTTP client: no DynamoDB credentials, no Gemini key — anything that can reach `https://www.specodex.com` can run it.
+`specodex/mcp/` exposes the public catalog API as MCP tools so an LLM client (Claude Code, Claude Desktop, anything speaking MCP) can query the same data the web UI shows. It is a thin, read-only HTTP client: no DynamoDB credentials, no Gemini key — anything that can reach `https://www.specodex.com` can run it. Staging sits behind the access gate (`rules/deploy.md`), which the MCP client does not pass, so point it at prod.
 
     uv run specodex-mcp                                   # stdio, against prod
-    SPECODEX_API_URL=https://d1acboh655kvrt.cloudfront.net uv run specodex-mcp   # staging
     claude mcp add specodex -- uv run --directory /Users/nick/github/specodex specodex-mcp
 
 Tools (all `specodex_*`, all read-only): `list_product_types`, `summary`, `list_manufacturers`, `search_products` (text + `where` clauses like `rated_power>=1000` + `sort` like `rated_power:desc`, limit ≤ 100), `list_products` (cursor-paged, ≤ 2000/page), `get_product`, `find_actuators`, `motors_for_actuator`, `drives_for_motor`, `gearheads_for_motor`, `compatible_types`, `check_compatibility`, `list_datasheets`. Search/list results are "compact" by default (storage keys and price-estimate comparable lists stripped); `compact: false` returns raw records.

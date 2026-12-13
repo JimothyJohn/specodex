@@ -129,6 +129,10 @@ class TestSelectPages:
         out = select_envelope_pages(sc, [0, 1, 2], 3, total_pages=60)
         assert out == [0, 1, 2]
 
+    def test_nan_drawing_score_is_ignored(self):
+        sc = self.scores((1, float("nan")), (2, 0.9))
+        assert select_envelope_pages(sc, [0], 5, total_pages=5) == [0, 2]
+
     @pytest.mark.parametrize("cap", [0, -1, -100])
     def test_non_positive_cap_selects_nothing(self, cap):
         sc = self.scores((1, 0.9), (2, 0.9))
