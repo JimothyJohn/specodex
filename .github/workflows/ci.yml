@@ -17,7 +17,7 @@ on:
     branches: [master, staging, dev]
   workflow_dispatch:
     inputs:
-      # Break-glass: only Nick (the production-environment reviewer) may set this, to ship a hotfix while staging is broken.
+      # Break-glass for a hotfix while staging is broken: anyone with write access can dispatch with this, but deploy-prod still needs the production-environment approval, which only Nick can give.
       skip_staging_proof:
         description: "Skip the staging-proof gate on master (break-glass, Nick only)"
         type: boolean
@@ -505,10 +505,16 @@ jobs:
           fi
           tree=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq .commit.tree.sha)
           echo "master tree: $tree"
-          match=$(gh api --paginate \
+          # Fetch to a file first so an API failure (403, rate limit) fails
+          # with its own message instead of reading as "no match".
+          if ! gh api --paginate \
             "repos/$REPO/actions/workflows/ci.yml/runs?branch=staging&status=success&per_page=100" \
             --jq ".workflow_runs[] | select((.event == \"push\" or .event == \"workflow_dispatch\") and .head_commit.tree_id == \"$tree\") | .html_url" \
-            | head -n 1 || true)
+            > "$RUNNER_TEMP/matches.txt"; then
+            echo "::error::GitHub API call listing staging runs failed; cannot verify staging proof (failing closed)."
+            exit 1
+          fi
+          match=$(head -n 1 "$RUNNER_TEMP/matches.txt")
           if [ -z "$match" ]; then
             echo "::error::No successful staging pipeline run has tree $tree. Promote through staging first (or use skip_staging_proof)."
             exit 1
