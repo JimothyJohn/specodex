@@ -63,12 +63,14 @@ PDF → `page_finder` (text heuristic, free) → Gemini extraction (`specodex/ll
 
 ## Shipping a change
 
-- Two deploy branches: push to **`dev`** auto-deploys the staging stack (no prod); **`master`** runs tests → staging deploy → smoke → `environment: production` approval (JimothyJohn is the only reviewer) → prod deploy → smoke.
+- Promotion line **`dev` → `staging` → `master`**. `dev` runs tests only. A push to **`staging`** deploys the staging stack at https://staging.specodex.advin.io (behind an access gate; login in SSM `/datasheetminer/staging/gate-login`) and smokes it. **`master`** runs tests → `environment: production` approval (JimothyJohn is the only reviewer) → prod deploy → smoke.
 - **Branch off `dev`, never `master`.** Unattended/routine work uses `auto/<area>-<short-slug>-<yyyymmdd>`.
 - Open the PR with `--base dev`, non-draft when CI is green and the diff is routine; enable auto-merge (merge commit) — required checks are the approval, no human review on `dev`.
 - **Keep the PR draft and hand back** when the diff touches `app/infrastructure/**`, `.github/workflows/**`, IAM/secrets/KMS policy, Stripe live mode, prod deploy, or shared infra.
-- **`dev` → `master` is Nick's manual merge.** Never open `dev` → `master` PRs, never push `master`.
-- **Green PR ≠ green `dev`:** Deploy Staging re-resolves the Lambda bundle from a fresh lockfile. `tests/integration/test_deploy_readiness.py` catches the known breakages at PR time; extend it when you touch the bundle step or the infra toolchain — `rules/deploy.md`.
+- **`dev` → `staging` is ours:** a promotion PR (base `staging`, head `dev`) merged with `gh pr merge --auto --merge` once checks are green — when a change needs to be seen deployed, and always for infra. Never commit to `staging` or merge a feature branch into it.
+- **Prod deploys only a tree staging has proven** (`staging-proof` job). Break-glass for a hotfix while staging is broken is Nick's `workflow_dispatch` with `skip_staging_proof: true`; afterwards `master` must be merged back into `staging` (then `staging` into `dev`) by PR, the one allowed non-`dev` merge into `staging`, or every later prod deploy fails the proof.
+- **`staging` → `master` is Nick's manual merge.** Never open PRs into `master`, never push `master`. When handing it over, say what is on `staging` and what is still waiting on `dev`.
+- **Green PR ≠ green `staging`:** Deploy Staging re-resolves the Lambda bundle from a fresh lockfile. `tests/integration/test_deploy_readiness.py` catches the known breakages at PR time; extend it when you touch the bundle step or the infra toolchain — `rules/deploy.md`.
 - After `./Quickstart deploy`, confirm with `./Quickstart smoke <URL>` before closing the loop — URLs and failure fingerprints in `rules/deploy.md`.
 
 ## Hard rules for autonomous / unattended work

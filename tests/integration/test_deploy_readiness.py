@@ -399,6 +399,69 @@ class TestCIPipeline:
             )
 
 
+class TestCIPromotionLine:
+    """dev -> staging -> master wiring in ci.yml (structure, not text)."""
+
+    @staticmethod
+    def _ci() -> dict:
+        import yaml
+
+        return yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+
+    TESTS = {
+        "test-python",
+        "test-integration",
+        "test-backend",
+        "test-frontend",
+        "test-codegen",
+        "test-deploy-build",
+    }
+
+    def test_triggers(self):
+        on = self._ci()[True]
+        assert set(on["push"]["branches"]) == {"master", "staging", "dev"}
+        assert set(on["pull_request"]["branches"]) == {"master", "staging", "dev"}
+
+    def test_deploys_are_branch_gated(self):
+        jobs = self._ci()["jobs"]
+        assert jobs["deploy-staging"]["if"] == "github.ref == 'refs/heads/staging'"
+        assert jobs["deploy-prod"]["if"] == "github.ref == 'refs/heads/master'"
+        assert jobs["deploy-staging"]["environment"] == "staging"
+        assert jobs["deploy-prod"]["environment"] == "production"
+
+    def test_staging_chain_and_prod_needs(self):
+        jobs = self._ci()["jobs"]
+        assert self.TESTS <= set(jobs["deploy-staging"]["needs"])
+        assert "deploy-staging" in jobs["smoke-staging"]["needs"]
+        assert self.TESTS | {"staging-proof"} <= set(jobs["deploy-prod"]["needs"])
+        # master must not redeploy staging
+        assert "deploy-staging" not in jobs["deploy-prod"]["needs"]
+
+    def test_smoke_staging_sends_gate_token_everywhere(self):
+        steps = self._ci()["jobs"]["smoke-staging"]["steps"]
+        gated = [
+            s
+            for s in steps
+            if "wait-health" in s.get("run", "") or "pytest" in s.get("run", "")
+        ]
+        assert len(gated) == 3
+        for s in gated:
+            assert s["env"]["STAGING_GATE_TOKEN"] == "${{ secrets.STAGING_GATE_TOKEN }}"
+
+    def test_smoke_prod_has_no_gate_token(self):
+        assert "STAGING_GATE_TOKEN" not in str(self._ci()["jobs"]["smoke-prod"])
+
+    def test_staging_proof_is_master_only_and_read_scoped(self):
+        job = self._ci()["jobs"]["staging-proof"]
+        assert job["if"] == "github.ref == 'refs/heads/master'"
+        assert job["permissions"]["actions"] == "read"
+
+    def test_break_glass_input(self):
+        inp = self._ci()[True]["workflow_dispatch"]["inputs"]["skip_staging_proof"]
+        assert inp["type"] == "boolean"
+        assert inp["default"] is False
+
+
 # =================== Package Dependencies ===================
 
 

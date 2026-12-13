@@ -6,6 +6,10 @@ import pytest
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from tests._gate import install_gate_opener
+
+install_gate_opener()
+
 
 BASE_URL = os.environ.get("API_BASE_URL", "http://localhost:3001")
 
