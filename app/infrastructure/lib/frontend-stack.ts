@@ -123,9 +123,13 @@ export class FrontendStack extends cdk.Stack {
     // STAGE_GATE_ENABLED overrides in both directions. When on, its
     // site function also does the SPA rewrite (one viewer-request
     // function per behavior).
-    const gateEnabled = process.env.STAGE_GATE_ENABLED
-      ? process.env.STAGE_GATE_ENABLED.toLowerCase() !== 'false'
-      : config.stage === 'staging';
+    // Strict on purpose: a stray `0`/`off` must not silently put an
+    // empty, fail-closed gate in front of prod.
+    const gateFlag = (process.env.STAGE_GATE_ENABLED ?? '').toLowerCase();
+    if (gateFlag && gateFlag !== 'true' && gateFlag !== 'false') {
+      throw new Error(`STAGE_GATE_ENABLED must be 'true' or 'false', got '${process.env.STAGE_GATE_ENABLED}'`);
+    }
+    const gateEnabled = gateFlag ? gateFlag === 'true' : config.stage === 'staging';
     const gate = gateEnabled ? new StagingGate(this, 'StagingGate') : undefined;
 
     // SPA routing for the S3 behavior only. See edge/spa-rewrite.ts for

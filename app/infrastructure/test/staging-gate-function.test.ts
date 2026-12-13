@@ -276,3 +276,70 @@ describe('gate: SPA rewrite', () => {
     expect((await run(SEEDED, ev({ uri: '/build' }), true)).statusCode).toBe(401);
   });
 });
+
+describe('gate: 302 location is a safe same-origin path', () => {
+  const basicGet = (uri: string, querystring: Record<string, any> = {}) =>
+    ev({ uri, querystring, headers: { authorization: { value: GOOD_BASIC } } });
+  const loc = async (uri: string, q: Record<string, any> = {}) => {
+    const r = await run(SEEDED, basicGet(uri, q));
+    expect(r.statusCode).toBe(302);
+    return r.headers.location.value as string;
+  };
+
+  it.each([
+    ['//evil.example/x', '/evil.example/x'],
+    ['///evil.example', '/evil.example'],
+    ['/\\evil.example', '/evil.example'],
+    ['\\\\evil.example/x', '/evil.example/x'],
+    ['/\\/\\evil.example', '/evil.example'],
+    ['/products', '/products'],
+    ['/', '/'],
+  ])('uri %j redirects to %j (no open redirect)', async (uri, expected) => {
+    expect(await loc(uri)).toBe(expected);
+  });
+
+  it('never yields a protocol-relative location for any slash/backslash run', async () => {
+    for (const lead of ['//', '///', '/\\', '\\/', '\\\\', '////\\//']) {
+      const l = await loc(`${lead}evil.example/p`, { a: { value: '1' } });
+      expect(l).toMatch(/^\/[^/\\]/);
+    }
+  });
+
+  it('percent-encodes control characters, spaces and non-ASCII in the uri', async () => {
+    expect(await loc('/a b')).toBe('/a%20b');
+    expect(await loc('/a\r\nSet-Cookie: x=1')).toBe('/a%0D%0ASet-Cookie:%20x=1');
+    expect(await loc('/a\tb\x00c\x7fd')).toBe('/a%09b%00c%7Fd');
+    expect(await loc('/café')).toBe('/caf%C3%A9');
+  });
+
+  it('percent-encodes unsafe characters in query values', async () => {
+    const l = await loc('/p', {
+      q: { value: 'a b\r\nX: y' },
+      u: { value: 'naïve' },
+    });
+    expect(l).toBe('/p?q=a%20b%0D%0AX:%20y&u=na%C3%AFve');
+  });
+
+  it('encodes unsafe characters inside multiValue entries too', async () => {
+    const l = await loc('/p', {
+      t: { value: 'a', multiValue: [{ value: 'a b' }, { value: 'c\n' }] },
+    });
+    expect(l).toBe('/p?t=a%20b&t=c%0A');
+  });
+
+  it('leaves safe characters and existing %XX sequences untouched', async () => {
+    expect(await loc('/a%20b/%C3%A9/x-y_z.~', { k: { value: 'v%41%2f' } })).toBe(
+      '/a%20b/%C3%A9/x-y_z.~?k=v%41%2f',
+    );
+  });
+
+  it('emits only printable ASCII in location for arbitrary code points', async () => {
+    for (let c = 0; c < 0x250; c++) {
+      const l = await loc(`/x${String.fromCharCode(c)}y`, {
+        k: { value: `v${String.fromCharCode(c)}` },
+      });
+      // eslint-disable-next-line no-control-regex
+      expect(l).toMatch(/^[\x21-\x7e]+$/);
+    }
+  });
+});

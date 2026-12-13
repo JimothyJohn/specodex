@@ -228,3 +228,30 @@ describe('getConfig domain parsing', () => {
     expect(getConfig().domain).toBeUndefined();
   });
 });
+
+describe('STAGE_GATE_ENABLED validation', () => {
+  it.each(['0', 'no', 'off', 'yes', '1', 'enabled', 'tru'])(
+    'rejects %j with an error naming the variable',
+    value => {
+      process.env.STAGE_GATE_ENABLED = value;
+      for (const stage of ['staging', 'prod']) {
+        expect(() => synth(stage)).toThrow(/STAGE_GATE_ENABLED/);
+      }
+    },
+  );
+
+  it.each(['true', 'TRUE', 'True'])('accepts %j as on', value => {
+    process.env.STAGE_GATE_ENABLED = value;
+    synth('prod').resourceCountIs('AWS::CloudFront::KeyValueStore', 1);
+  });
+
+  it.each(['false', 'FALSE', 'False'])('accepts %j as off', value => {
+    process.env.STAGE_GATE_ENABLED = value;
+    synth('staging').resourceCountIs('AWS::CloudFront::KeyValueStore', 0);
+  });
+
+  it('unset keeps the stage default', () => {
+    synth('staging').resourceCountIs('AWS::CloudFront::KeyValueStore', 1);
+    synth('prod').resourceCountIs('AWS::CloudFront::KeyValueStore', 0);
+  });
+});

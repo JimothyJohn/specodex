@@ -69,14 +69,51 @@ function deny() {
   };
 }
 
+// Percent-encode everything outside printable ASCII (0x21-0x7e) so the
+// Location header can't carry CR/LF, spaces or raw UTF-8. Already-safe
+// characters, including existing %XX escapes, pass through unchanged.
+function safe(s) {
+  var out = '';
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charCodeAt(i);
+    if (c >= 0x21 && c <= 0x7e) {
+      out += s.charAt(i);
+      continue;
+    }
+    if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+      var d = s.charCodeAt(i + 1);
+      if (d >= 0xdc00 && d <= 0xdfff) {
+        out += encodeURIComponent(s.charAt(i) + s.charAt(i + 1));
+        i++;
+        continue;
+      }
+    }
+    if (c >= 0xd800 && c <= 0xdfff) {
+      out += '%EF%BF%BD';
+      continue;
+    }
+    out += encodeURIComponent(s.charAt(i));
+  }
+  return out;
+}
+
+// Same-origin path: collapse any leading run of '/' and '\\' (char 92)
+// to one '/', so '//evil.example' can't become a protocol-relative
+// redirect off-site.
+function samePath(uri) {
+  var k = 0;
+  while (k < uri.length && (uri.charAt(k) === '/' || uri.charCodeAt(k) === 92)) k++;
+  return '/' + safe(uri.substring(k));
+}
+
 function queryString(q) {
   var parts = [];
   for (var k in q) {
     var v = q[k];
     if (v.multiValue) {
-      for (var i = 0; i < v.multiValue.length; i++) parts.push(k + '=' + v.multiValue[i].value);
+      for (var i = 0; i < v.multiValue.length; i++) parts.push(safe(k) + '=' + safe(v.multiValue[i].value));
     } else {
-      parts.push(k + '=' + v.value);
+      parts.push(safe(k) + '=' + safe(v.value));
     }
   }
   return parts.length ? '?' + parts.join('&') : '';
@@ -111,7 +148,7 @@ async function handler(event) {
         statusCode: 302,
         statusDescription: 'Found',
         headers: {
-          location: { value: request.uri + queryString(request.querystring) },
+          location: { value: samePath(request.uri) + queryString(request.querystring) },
           'cache-control': { value: 'no-store' },
         },
         cookies: {

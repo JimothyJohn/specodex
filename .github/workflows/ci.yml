@@ -16,6 +16,12 @@ on:
   pull_request:
     branches: [master, staging, dev]
   workflow_dispatch:
+    inputs:
+      # Break-glass: only Nick (the production-environment reviewer) may set this, to ship a hotfix while staging is broken.
+      skip_staging_proof:
+        description: "Skip the staging-proof gate on master (break-glass, Nick only)"
+        type: boolean
+        default: false
 
 env:
   AWS_REGION: us-east-1
@@ -471,6 +477,44 @@ jobs:
           STAGING_GATE_TOKEN: ${{ secrets.STAGING_GATE_TOKEN }}
         run: uv run pytest tests/post_deploy/ -v
 
+  # ── Stage 3b: Prove this exact tree already passed on staging ──
+  # Master-only. Passes when master HEAD's tree SHA equals the tree of some
+  # `staging` commit whose whole ci.yml run (push or workflow_dispatch)
+  # concluded success, i.e. including deploy-staging and smoke-staging. Tree,
+  # not commit, so a merge commit from staging still matches. Break-glass:
+  # the skip_staging_proof dispatch input.
+  staging-proof:
+    name: Staging Proof
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require a green staging run of this tree
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SKIP: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_staging_proof }}
+        run: |
+          set -euo pipefail
+          if [ "$SKIP" = "true" ]; then
+            echo "::warning::skip_staging_proof set: staging proof bypassed (break-glass)"
+            echo "Staging proof BYPASSED via skip_staging_proof" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tree=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          echo "master tree: $tree"
+          match=$(gh api --paginate \
+            "repos/$REPO/actions/workflows/ci.yml/runs?branch=staging&status=success&per_page=100" \
+            --jq ".workflow_runs[] | select((.event == \"push\" or .event == \"workflow_dispatch\") and .head_commit.tree_id == \"$tree\") | .html_url" \
+            | head -n 1 || true)
+          if [ -z "$match" ]; then
+            echo "::error::No successful staging pipeline run has tree $tree. Promote through staging first (or use skip_staging_proof)."
+            exit 1
+          fi
+          echo "Staging proof: $match" | tee -a "$GITHUB_STEP_SUMMARY"
+
   # ── Stage 4: Deploy to production ──────────────────────────────
   # Gated on the test jobs + environment approval. Master-only. The
   # staging proof happens earlier on the `staging` branch: master only
@@ -479,7 +523,7 @@ jobs:
   deploy-prod:
     name: Deploy Prod
     runs-on: ubuntu-latest
-    needs: [test-python, test-integration, test-backend, test-frontend, test-codegen, test-deploy-build]
+    needs: [test-python, test-integration, test-backend, test-frontend, test-codegen, test-deploy-build, staging-proof]
     if: github.ref == 'refs/heads/master'
     environment: production
     outputs:
