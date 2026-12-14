@@ -365,6 +365,16 @@ def _coerce_dict_to_min_max_unit_dict(d: dict) -> Optional[dict]:
 # ---------------------------------------------------------------------------
 
 
+def _canonical_micro(unit: str) -> str:
+    """Spell the micro prefix as Greek mu (U+03BC), the form the unit tables use.
+
+    PDFs and Gemini usually emit the MICRO SIGN (U+00B5), which the family sets
+    and ``units.UNIT_CONVERSIONS`` don't list, so 'µm' / 'µA' values were dropped.
+    A targeted replace, not NFKC: NFKC would also flatten '²' in 'm/s²'.
+    """
+    return unit.replace("µ", "μ")
+
+
 class ValueUnit(BaseModel):
     """A numeric value paired with a unit — the canonical scalar spec shape.
 
@@ -403,6 +413,7 @@ class ValueUnit(BaseModel):
 
     @model_validator(mode="after")
     def _normalize_unit(self) -> "ValueUnit":
+        self.unit = _canonical_micro(self.unit)
         new_value, new_unit = normalize_unit_value(self.value, self.unit)
         if new_value != self.value:
             self.value = new_value
@@ -449,6 +460,7 @@ class MinMaxUnit(BaseModel):
     def _normalize_unit(self) -> "MinMaxUnit":
         if self.min is None and self.max is None:
             raise ValueError("MinMaxUnit must have at least one of min or max")
+        self.unit = _canonical_micro(self.unit)
         canonical_unit = self.unit
         if self.min is not None:
             new_min, canonical_unit = normalize_unit_value(self.min, self.unit)
