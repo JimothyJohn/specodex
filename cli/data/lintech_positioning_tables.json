@@ -1,0 +1,366 @@
+{
+ "_run_note": "2026-12-13: products-dev holds 32 linear_actuator rows, one per series x carriage variant (the columns of each series' Technical Reference 'Load Capacities' table), written by a local DETERMINISTIC parser (outputs/linear_vendors_ingest/lintech/parse_lintech.py, gitignored): table cells by word coordinates, metric value from the parentheses (LinTech's metric figures use a decimal comma), stroke = top of the ordering guide's 'N to M inches' travel range, screw repeatability = best unidirectional value on the screw-option pages. part_numbers are the ordering-code prefix (series code + bearings + carriage length, from the guide's banner); 553 and 554 share one load column. A 3-reading Gemini pass agreed with the parse on 114/118 cells; all 4 disagreements were Gemini mislabelling a 180-series column. Do NOT run this list through plain batch-drives.",
+ "_comment": "LinTech screw and belt positioning tables, one 'Whole_Section' PDF per series group (100/110/120, 130/140, 160/170/180 share a file). Left out: bare ball-screw assemblies (RS/PS/GS), rotary tables, bearings/shafts; LinTech sells no linear motors or rod actuators.",
+ "_source": "https://www.lintechmotion.com/",
+ "manufacturer": "LinTech",
+ "targets": [
+  {
+   "slug": "lintech-90",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 90 Series",
+   "product_name": "90 Series Screw Driven Linear Motion Stages",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_90_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "906"
+      ],
+      [
+       "912"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=90&t=Group6"
+  },
+  {
+   "slug": "lintech-100",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 100 Series",
+   "product_name": "100 Series Screw Driven Linear Motorized Slides",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_100_110_120_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "1024"
+      ],
+      [
+       "1044"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=100&t=Group6"
+  },
+  {
+   "slug": "lintech-110",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 110 Series",
+   "product_name": "110 Series Screw Driven Linear Translation Actuators",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_100_110_120_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    11
+   ],
+   "carriages": [
+    {
+     "tech_page": 12,
+     "part_numbers": [
+      [
+       "1124"
+      ],
+      [
+       "1144"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=110&t=Group6"
+  },
+  {
+   "slug": "lintech-120",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 120 Series",
+   "product_name": "120 Series Belt Driven Linear Slides",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_100_110_120_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    25
+   ],
+   "carriages": [
+    {
+     "tech_page": 26,
+     "part_numbers": [
+      [
+       "1224"
+      ],
+      [
+       "1244"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=120&t=Group11"
+  },
+  {
+   "slug": "lintech-130",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 130 Series",
+   "product_name": "130 Series Screw Driven Linear Motorized Actuators",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_130_140_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "1314"
+      ],
+      [
+       "1324"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=130&t=Group6"
+  },
+  {
+   "slug": "lintech-140",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 140 Series",
+   "product_name": "140 Series Belt Driven Linear Actuators",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_130_140_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    21
+   ],
+   "carriages": [
+    {
+     "tech_page": 22,
+     "part_numbers": [
+      [
+       "1414"
+      ],
+      [
+       "1424"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=140&t=Group11"
+  },
+  {
+   "slug": "lintech-150",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 150 Series",
+   "product_name": "150 Series Screw Driven Linear Translation Slide",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_150_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "1504"
+      ],
+      [
+       "1508"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=150&t=Group6"
+  },
+  {
+   "slug": "lintech-160",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 160 Series",
+   "product_name": "160 Series Screw Driven Linear Motorized Tables",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_160_170_180_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "1626"
+      ],
+      [
+       "1646"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=160&t=Group6"
+  },
+  {
+   "slug": "lintech-170",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 170 Series",
+   "product_name": "170 Series Screw Driven Linear Motorized Stages",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_160_170_180_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    7,
+    17
+   ],
+   "carriages": [
+    {
+     "tech_page": 8,
+     "part_numbers": [
+      [
+       "1726"
+      ],
+      [
+       "1746"
+      ]
+     ]
+    },
+    {
+     "tech_page": 18,
+     "part_numbers": [
+      [
+       "17412"
+      ],
+      [
+       "17612"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=170&t=Group6"
+  },
+  {
+   "slug": "lintech-180",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 180 Series",
+   "product_name": "180 Series Belt Driven Linear Stages",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_160_170_180_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    37,
+    47
+   ],
+   "carriages": [
+    {
+     "tech_page": 38,
+     "part_numbers": [
+      [
+       "1826"
+      ],
+      [
+       "1846"
+      ]
+     ]
+    },
+    {
+     "tech_page": 48,
+     "part_numbers": [
+      [
+       "18412"
+      ],
+      [
+       "18612"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=180&t=Group11"
+  },
+  {
+   "slug": "lintech-200",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 200 Series",
+   "product_name": "200 Series Screw Driven Linear Translation Stage",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_200_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "2006"
+      ],
+      [
+       "2012"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=200&t=Group6"
+  },
+  {
+   "slug": "lintech-250",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 250 Series",
+   "product_name": "250 Series Screw Driven Linear Translation Table",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_250_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "2506"
+      ],
+      [
+       "2512"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=250&t=Group6"
+  },
+  {
+   "slug": "lintech-550",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 550 Series",
+   "product_name": "550 Series Belt Driven Linear Tables",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_550_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "553",
+       "554"
+      ],
+      [
+       "555"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=550&t=Group11"
+  },
+  {
+   "slug": "lintech-610",
+   "product_type": "linear_actuator",
+   "product_family": "LinTech 610 Series",
+   "product_name": "610 Series Screw Driven Linear Enclosed Slide",
+   "url": "https://www.lintechmotion.com/pdffiles/Lintech_610_Whole_Section_2020-09.pdf",
+   "ordering_pages": [
+    3
+   ],
+   "carriages": [
+    {
+     "tech_page": 4,
+     "part_numbers": [
+      [
+       "6146"
+      ]
+     ]
+    }
+   ],
+   "source_page": "https://www.lintechmotion.com/products2.cfm?ModelNo=610&t=Group6"
+  }
+ ]
+}
