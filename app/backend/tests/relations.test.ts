@@ -166,6 +166,109 @@ describe('GET /api/v1/relations/actuators', () => {
       expect(res.body.success).toBe(false);
     }
   });
+
+  // Configurable stroke range (2026-12-14): a required stroke N fits when
+  // stroke >= N and (min_stroke absent/unusable or min_stroke <= N). The
+  // increment is informational and never enforced.
+  describe('stroke range (min_stroke .. stroke)', () => {
+    const ranged = la('ranged', {
+      stroke: { value: 800, unit: 'mm' },
+      min_stroke: { value: 100, unit: 'mm' },
+    });
+    const noMin = la('no-min', { stroke: { value: 800, unit: 'mm' } });
+
+    const idsFor = async (n: number | string): Promise<string[]> => {
+      const res = await request(app).get(`/api/v1/relations/actuators?min_stroke_mm=${n}`);
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.count).toBe(res.body.data.length);
+      return res.body.data.map((r: { product_id: string }) => r.product_id);
+    };
+
+    it('returns an actuator whose range contains the required stroke', async () => {
+      mockList([ranged]);
+      expect(await idsFor(450)).toEqual(['ranged']);
+    });
+
+    it('excludes an actuator whose min_stroke is longer than the required stroke', async () => {
+      mockList([ranged]);
+      expect(await idsFor(50)).toEqual([]);
+    });
+
+    it('excludes just below min_stroke', async () => {
+      mockList([ranged]);
+      expect(await idsFor(99.5)).toEqual([]);
+    });
+
+    it('returns an actuator at exactly min_stroke and exactly max stroke', async () => {
+      mockList([ranged]);
+      expect(await idsFor(100)).toEqual(['ranged']);
+      mockList([ranged]);
+      expect(await idsFor(800)).toEqual(['ranged']);
+    });
+
+    it('excludes above max stroke', async () => {
+      mockList([ranged]);
+      expect(await idsFor(801)).toEqual([]);
+    });
+
+    it('judges an actuator without min_stroke on the max alone', async () => {
+      mockList([noMin, la('null-min', { stroke: { value: 800, unit: 'mm' }, min_stroke: null })]);
+      expect(await idsFor(50)).toEqual(['no-min', 'null-min']);
+    });
+
+    it('treats a min_stroke in a non-mm unit as absent', async () => {
+      mockList([
+        la('inch-min', {
+          stroke: { value: 800, unit: 'mm' },
+          min_stroke: { value: 2, unit: 'in' },
+        }),
+      ]);
+      expect(await idsFor(10)).toEqual(['inch-min']);
+    });
+
+    it('treats a non-numeric min_stroke as absent', async () => {
+      mockList([
+        la('str-min', { stroke: { value: 800, unit: 'mm' }, min_stroke: 'N/A' }),
+        la('novalue-min', { stroke: { value: 800, unit: 'mm' }, min_stroke: { unit: 'mm' } }),
+      ]);
+      expect(await idsFor(10)).toEqual(['str-min', 'novalue-min']);
+    });
+
+    it('still excludes a row with min_stroke but no max stroke', async () => {
+      mockList([la('no-max', { stroke: null, min_stroke: { value: 100, unit: 'mm' } })]);
+      expect(await idsFor(150)).toEqual([]);
+    });
+
+    it('does not enforce stroke_increment', async () => {
+      mockList([
+        la('stepped', {
+          stroke: { value: 800, unit: 'mm' },
+          min_stroke: { value: 100, unit: 'mm' },
+          stroke_increment: { value: 50, unit: 'mm' },
+        }),
+      ]);
+      expect(await idsFor(333)).toEqual(['stepped']);
+    });
+
+    it('min_stroke never filters when no stroke floor is set', async () => {
+      mockList([la('min-long', { min_stroke: { value: 700, unit: 'mm' } })]);
+      const res = await request(app).get('/api/v1/relations/actuators?min_peak_force_n=1');
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((r: { product_id: string }) => r.product_id)).toEqual(['min-long']);
+    });
+
+    it('keeps total as the pre-filter catalogue size', async () => {
+      mockList([ranged, noMin, la('min-long', { min_stroke: { value: 300, unit: 'mm' } })]);
+      const res = await request(app).get('/api/v1/relations/actuators?min_stroke_mm=200');
+      expect(res.status).toBe(200);
+      expect(res.body.data.map((r: { product_id: string }) => r.product_id)).toEqual([
+        'ranged',
+        'no-min',
+      ]);
+      expect(res.body.total).toBe(3);
+    });
+  });
 });
 
 describe('GET /api/v1/relations/motors-for-actuator', () => {
