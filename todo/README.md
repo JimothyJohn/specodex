@@ -238,7 +238,7 @@ never been listed here even though their docs were live):
   (`reportUsage` wire shape) with zero callers today.
 - **COMMERCIAL.md** — 🔴 needs sign-off. Phase 3 UI was pulled in
   #341 for data quality; do not re-ship the UI until the bar is agreed.
-- **ACTUATOR_OPTIONS.md** — 🚧 P1 in progress (2026-12-15; Nick chose collapsed-by-series). Stroke
+- **ACTUATOR_OPTIONS.md** — P1 shipped 2026-12-15 (#544): actuators and cylinders open collapsed by series. 🔴 P0 (series data quality) and P2 (option fields) await answers. Stroke
   became a range in #540; this proposes a series rollup for the other
   order-code choices. Variants stay rows because lead changes speed
   and force; a series matches only when one variant meets every
@@ -499,5 +499,5 @@ If your current task matches any "trigger" entry, the linked doc is queued and w
 | Stripe webhook handler change; new external-integration retry logic; user asks "replay attack", "idempotency", "webhook signature" | [HARDENING.md](HARDENING.md) Phase 2.4 (shipped — pattern to follow) |
 | Adding a new `ProductType` literal or model field to `specodex/models/` | `.claude/rules/product-types.md` "Adding a new product type" — includes step 5 for snapshot refresh |
 | Founder-driven items (manufacturer outreach, paid-tier price, customer-conversation log) | [longterm/BOARD.md](longterm/BOARD.md) — board-strategy register; the BOARD_FEEDBACK action subset was retired 2026-05-10 |
-| `specodex/models/{linear_actuator,electric_cylinder}.py`, `compatible_actuators` (Python or Express), actuator filters in `filters.ts`; the user asks "series view", "group by series", "lead options", "variants", "configurable actuator" | [ACTUATOR_OPTIONS.md](ACTUATOR_OPTIONS.md) — 🚧 P1 in progress |
+| `specodex/models/{linear_actuator,electric_cylinder}.py`, `compatible_actuators` (Python or Express), actuator filters in `filters.ts`; the user asks "series view", "group by series", "lead options", "variants", "configurable actuator" | [ACTUATOR_OPTIONS.md](ACTUATOR_OPTIONS.md) — P1 shipped (#544); P0/P2 need sign-off |
 | `specodex/configurators/**`, `cli/configurator.py`; user asks "configurator harvest", "scrape a configurator", "reverse a part number from a vendor tool", "cross-reference catalog vs configurator" | [CONFIGURATOR_HARVEST.md](CONFIGURATOR_HARVEST.md) — P0 shipped 2026-07-25 (`./Quickstart configurator`); P1–P4 planned |

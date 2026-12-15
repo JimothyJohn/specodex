@@ -1,7 +1,8 @@
 # ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows
 
-> 🚧 in progress — P1 (series rollup, opens collapsed by series) in PR
-> 2026-12-15. P0 and P2 wait on open questions 2 and 3 below.
+> 🔴 needs sign-off — P1 shipped 2026-12-15 (#544, on staging): linear
+> actuators and electric cylinders open collapsed by series. P0 and P2
+> wait on open questions 2 and 3 below.
 
 ## Why
 
@@ -60,11 +61,21 @@ series; spec-neutral options become list fields.**
   including the hostile case where lead A meets speed and lead B meets
   force, which must **not** match.
 
-### P0 (optional, before P1) — fill `series` on the 28 rows that lack it
+### P0 — series data quality, seen once P1 shipped
 
-Derive it from the part-number prefix where the catalog's naming makes
-that unambiguous. Dry-run on dev first. This is small and only matters
-if those rows should roll up.
+- **28 rows have no series** (TOYO 5, Tolomatic 23). Derive it from the
+  part-number prefix where the catalog's naming makes that unambiguous.
+  Dry-run on dev first.
+- **Some IAI series are too broad to be useful:** "EC" covers the whole
+  ELECYLINDER line (270 LA variants, 130 EC), "RCP6" has 106 and "RCS4" 102.
+  A finer key, such as the model prefix before the lead suffix (`EC-S6`,
+  `EC-WS10`), would give rows a buyer can compare.
+- **Units differ within a series,** and the collapsed cell shows
+  "varies": Tolomatic IMA stroke (`mm` + `in`), CSWX speed (`mm/s` +
+  `mm/sec`). This is a pre-existing problem beyond the rollup: the
+  frontend filters read the bare number, so "3 in" already filters as
+  3 mm. The fix is unit normalization on the rows (dev, then staging),
+  not in the UI.
 
 ### P2 — spec-neutral options as list fields
 
@@ -117,8 +128,8 @@ until the rest of this ships.
 2. **P2 field list:** are brake / motor orientation / cable length the
    right first three? Or is there an option you filter on in practice
    (cleanroom, IP variant, guide type) that should come first?
-3. **Is P0 worth doing,** or should the 28 series-less rows stay
-   ungrouped?
+3. **P0:** which of the three items (fill missing series, split the coarse
+   IAI series, normalize units) should I do?
 
 ## Triggers
 
