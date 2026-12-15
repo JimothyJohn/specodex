@@ -1,0 +1,2189 @@
+{
+ "_run_note": "2026-12-14: products-dev holds 1236 IAI rows (773 linear_actuator, 463 electric_cylinder) from a local guarded Gemini driver (outputs/vendor_ingest/run_guarded.py + outputs/<vendor>_ingest/hints.py, gitignored): per target one excerpt of pages (0-indexed; a list of lists = one excerpt per inner list), read 3x; a row survives when two readings agree and its part number matches part_number_pattern; every number must be printed on its own excerpt (axis tick runs stripped; inch/kgf/lbf/kN equivalents accepted); values converted to mm / kg / N / N·m / mm/s / m/s². One row per model x screw lead; part_number = model (CR/W/X/AH markers kept, '(S)' dropped) + -L<lead>; motor-watt variants become -<n>W-L<lead>, belt -BA4-48 becomes -L48. Overlapping catalogs (cleanroom, dustproof, long-stroke, high-rigidity, wide) lose to the base catalog on duplicate product_id. Hand-checked overrides: RCP6-SA4C speeds for L16/L10/L5/L2.5 (Gemini read the speed graph's x-axis). Two readings had malformed part numbers and were withheld (LSA-W21HM-I-1000, ISPB-WXM-750-L10-HIGH-PAYLOAD).",
+ "_comment": "IAI robo cylinders, ELECYLINDER and single-axis robots from the per-series catalogs at intelligentactuator.com/catalogs. Dropped: rcgen-slider-rcp3: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-slider-rcp2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-slider-erc2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-slider-rca2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-slider-rca: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-slider-rcs2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rcp3: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rcp2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-erc2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rcd: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rca2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rca: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-rod-rcs2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-table-rcp3: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-table-rca2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-table-rcs2: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-linearservo-rcl-slider: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-linearservo-rcl-rod: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-cleanroom-rcp2cr: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-cleanroom-rcacr: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-cleanroom-rcs2cr: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-dustproof-rcp2w-slider: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-dustproof-rcp2w-rod: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-dustproof-rcaw: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines; rcgen-dustproof-rcs2w: legacy RC General catalog CJ0203 (RCP2/RCP3/RCA/RCS2/ERC2/RCD/RCL), discontinued lines.",
+ "_source": "https://www.intelligentactuator.com/catalogs/",
+ "manufacturer": "IAI",
+ "targets": [
+  {
+   "slug": "rcp6-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6",
+   "product_name": "RCP6/RCP6S slider SA, WSA",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6_CE0238-3.1A_20230802.pdf",
+   "pages": [
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ],
+    [
+     27
+    ],
+    [
+     29
+    ],
+    [
+     31
+    ],
+    [
+     33
+    ],
+    [
+     35
+    ],
+    [
+     37
+    ],
+    [
+     39
+    ],
+    [
+     41
+    ],
+    [
+     43
+    ],
+    [
+     45
+    ],
+    [
+     47
+    ],
+    [
+     49
+    ],
+    [
+     51
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-table",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6",
+   "product_name": "RCP6/RCP6S table TA (single and double block)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6_CE0238-3.1A_20230802.pdf",
+   "pages": [
+    [
+     101
+    ],
+    [
+     103
+    ],
+    [
+     105
+    ],
+    [
+     107
+    ],
+    [
+     109
+    ],
+    [
+     111
+    ],
+    [
+     113
+    ],
+    [
+     115
+    ],
+    [
+     117
+    ],
+    [
+     119
+    ],
+    [
+     121
+    ],
+    [
+     123
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-slider-cleanroom",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6CR",
+   "product_name": "RCP6CR-SA/WSA cleanroom slider",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6_CE0238-3.1A_20230802.pdf",
+   "pages": [
+    [
+     125
+    ],
+    [
+     127
+    ],
+    [
+     129
+    ],
+    [
+     131
+    ],
+    [
+     133
+    ],
+    [
+     135
+    ],
+    [
+     137
+    ],
+    [
+     139
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP6",
+   "product_name": "RCP6/RCP6S rod RA, radial RRA, WRA",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6_CE0238-3.1A_20230802.pdf",
+   "pages": [
+    [
+     53
+    ],
+    [
+     55
+    ],
+    [
+     57
+    ],
+    [
+     59
+    ],
+    [
+     61
+    ],
+    [
+     63
+    ],
+    [
+     65
+    ],
+    [
+     67
+    ],
+    [
+     69
+    ],
+    [
+     71
+    ],
+    [
+     73
+    ],
+    [
+     75
+    ],
+    [
+     77
+    ],
+    [
+     79
+    ],
+    [
+     81
+    ],
+    [
+     83
+    ],
+    [
+     85
+    ],
+    [
+     87
+    ],
+    [
+     89
+    ],
+    [
+     91
+    ],
+    [
+     93
+    ],
+    [
+     95
+    ],
+    [
+     97
+    ],
+    [
+     99
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-rod-dustproof",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP6W",
+   "product_name": "RCP6W/RCP6SW dust/splash-proof rod RA, RRA, WRA",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6_CE0238-3.1A_20230802.pdf",
+   "pages": [
+    [
+     141
+    ],
+    [
+     143
+    ],
+    [
+     145
+    ],
+    [
+     147
+    ],
+    [
+     149
+    ],
+    [
+     151
+    ],
+    [
+     153
+    ],
+    [
+     155
+    ],
+    [
+     157
+    ],
+    [
+     159
+    ],
+    [
+     161
+    ],
+    [
+     163
+    ],
+    [
+     165
+    ],
+    [
+     167
+    ],
+    [
+     169
+    ],
+    [
+     171
+    ],
+    [
+     173
+    ],
+    [
+     175
+    ],
+    [
+     177
+    ],
+    [
+     179
+    ],
+    [
+     181
+    ],
+    [
+     183
+    ],
+    [
+     185
+    ],
+    [
+     187
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs4-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCS4",
+   "product_name": "RCS4 slider SA, WSA",
+   "url": "https://www.intelligentactuator.com/pdf/RCS4_CE0255-1.6A.pdf",
+   "pages": [
+    [
+     11
+    ],
+    [
+     13
+    ],
+    [
+     15
+    ],
+    [
+     17
+    ],
+    [
+     19
+    ],
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ],
+    [
+     27
+    ],
+    [
+     29
+    ],
+    [
+     31
+    ],
+    [
+     33
+    ],
+    [
+     35
+    ],
+    [
+     37
+    ],
+    [
+     39
+    ],
+    [
+     41
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs4-table",
+   "product_type": "linear_actuator",
+   "product_family": "RCS4",
+   "product_name": "RCS4 table TA (single and double block)",
+   "url": "https://www.intelligentactuator.com/pdf/RCS4_CE0255-1.6A.pdf",
+   "pages": [
+    [
+     91
+    ],
+    [
+     93
+    ],
+    [
+     95
+    ],
+    [
+     97
+    ],
+    [
+     99
+    ],
+    [
+     101
+    ],
+    [
+     103
+    ],
+    [
+     105
+    ],
+    [
+     107
+    ],
+    [
+     109
+    ],
+    [
+     111
+    ],
+    [
+     113
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs4-slider-cleanroom",
+   "product_type": "linear_actuator",
+   "product_family": "RCS4CR",
+   "product_name": "RCS4CR cleanroom slider",
+   "url": "https://www.intelligentactuator.com/pdf/RCS4_CE0255-1.6A.pdf",
+   "pages": [
+    [
+     115
+    ],
+    [
+     117
+    ],
+    [
+     119
+    ],
+    [
+     121
+    ],
+    [
+     123
+    ],
+    [
+     125
+    ],
+    [
+     127
+    ],
+    [
+     129
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs4-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCS4",
+   "product_name": "RCS4 rod RA, radial RRA, WRA",
+   "url": "https://www.intelligentactuator.com/pdf/RCS4_CE0255-1.6A.pdf",
+   "pages": [
+    [
+     43
+    ],
+    [
+     45
+    ],
+    [
+     47
+    ],
+    [
+     49
+    ],
+    [
+     51
+    ],
+    [
+     53
+    ],
+    [
+     55
+    ],
+    [
+     57
+    ],
+    [
+     59
+    ],
+    [
+     61
+    ],
+    [
+     63
+    ],
+    [
+     65
+    ],
+    [
+     67
+    ],
+    [
+     69
+    ],
+    [
+     71
+    ],
+    [
+     73
+    ],
+    [
+     75
+    ],
+    [
+     77
+    ],
+    [
+     79
+    ],
+    [
+     81
+    ],
+    [
+     83
+    ],
+    [
+     85
+    ],
+    [
+     87
+    ],
+    [
+     89
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs4-hsa-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCS4",
+   "product_name": "RCS4-HSA6C/HSA7C high-rigidity slider",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6-HSA6_7C_RCS4-HSA6_7C_4NewModels-from-CE9003-2A-Vol3-2023AUG_1A.pdf",
+   "pages": [
+    [
+     12
+    ],
+    [
+     13
+    ],
+    [
+     16
+    ],
+    [
+     17
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-hsa-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6",
+   "product_name": "RCP6-HSA6C/HSA7C high-rigidity slider",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6-HSA6_7C_RCS4-HSA6_7C_4NewModels-from-CE9003-2A-Vol3-2023AUG_1A.pdf",
+   "pages": [
+    [
+     0
+    ],
+    [
+     1
+    ],
+    [
+     4
+    ],
+    [
+     6
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6cr-hsa-xc-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6CR",
+   "product_name": "RCP6CR-HSA6/HSA7/XC cleanroom slider (4 models)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6CR-HSA_XC-WebSpecs-4Models-2025OCT.pdf",
+   "pages": [
+    [
+     1
+    ],
+    [
+     8
+    ],
+    [
+     15
+    ],
+    [
+     20
+    ],
+    [
+     26
+    ],
+    [
+     31
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp6-longstroke-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP6",
+   "product_name": "RCP6 high-rigidity long-stroke slider (flyer)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP6-high-rigidity-long-stroke-slider_flyer_EN_2025APR.pdf",
+   "pages": [
+    [
+     1
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp5-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP5",
+   "product_name": "RCP5 slider SA4C-SA7R, CR-SA",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP5_CE0215-7.1A-20230811R1-s.pdf",
+   "pages": [
+    [
+     16
+    ],
+    [
+     18
+    ],
+    [
+     20
+    ],
+    [
+     22
+    ],
+    [
+     24
+    ],
+    [
+     26
+    ],
+    [
+     48
+    ],
+    [
+     50
+    ],
+    [
+     52
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp5-belt",
+   "product_type": "linear_actuator",
+   "product_family": "RCP5",
+   "product_name": "RCP5-BA belt slider BA4/BA6/BA7",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP5_CE0215-7.1A-20230811R1-s.pdf",
+   "pages": [
+    [
+     54
+    ],
+    [
+     56
+    ],
+    [
+     58
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp5-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP5",
+   "product_name": "RCP5 rod RA4C-RA10R",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP5_CE0215-7.1A-20230811R1-s.pdf",
+   "pages": [
+    [
+     28
+    ],
+    [
+     30
+    ],
+    [
+     32
+    ],
+    [
+     34
+    ],
+    [
+     36
+    ],
+    [
+     38
+    ],
+    [
+     40
+    ],
+    [
+     42
+    ],
+    [
+     44
+    ],
+    [
+     46
+    ],
+    [
+     61
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP4",
+   "product_name": "RCP4 slider SA5-SA7, CR-SA",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP4-CJ0182-4A-UST-1.2A-20230808R3-s.pdf",
+   "pages": [
+    [
+     9
+    ],
+    [
+     11
+    ],
+    [
+     13
+    ],
+    [
+     15
+    ],
+    [
+     17
+    ],
+    [
+     19
+    ],
+    [
+     29
+    ],
+    [
+     31
+    ],
+    [
+     33
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP4",
+   "product_name": "RCP4 rod RA5/RA6",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP4-CJ0182-4A-UST-1.2A-20230808R3-s.pdf",
+   "pages": [
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ],
+    [
+     27
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4-30mm-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP4",
+   "product_name": "RCP4 30mm-width SA3C/SA3R, CR-SA3C",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP4-30mm-width_SA3C_SA3R_RA3C_RA3R_CR-SA3C_2023AUG_20230808.pdf",
+   "pages": [
+    [
+     1
+    ],
+    [
+     3
+    ],
+    [
+     9
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4-30mm-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP4",
+   "product_name": "RCP4 30mm-width rod RA3C/RA3R",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP4-30mm-width_SA3C_SA3R_RA3C_RA3R_CR-SA3C_2023AUG_20230808.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     7
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4w-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCP4W",
+   "product_name": "RCP4W dust/splash-proof slider SA5-SA7",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCP4W_CJ0189-2A-UST-2.1A-20230804R2-s.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     7
+    ],
+    [
+     9
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcp4w-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCP4W",
+   "product_name": "RCP4W dust/splash-proof rod RA6C/RA7C",
+   "url": "https://www.intelligentactuator.com/pdf/RCP4W-RA_CJ0205-1A-UST-2-0214.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     7
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs3-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "RCS3",
+   "product_name": "RCS3/RCS2 rod RA4R-RA20R",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/RCS3_CE0237-3.9A_2024JUN.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     7
+    ],
+    [
+     9
+    ],
+    [
+     11
+    ],
+    [
+     13
+    ],
+    [
+     15
+    ],
+    [
+     17
+    ],
+    [
+     19
+    ],
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs3-slider",
+   "product_type": "linear_actuator",
+   "product_family": "RCS3",
+   "product_name": "RCS3/RCS3P SA8, SS8 slider incl. CR",
+   "url": "https://www.intelligentactuator.com/pdf/RCS3-SA8R-SS8R_CJ0165-2A-UST-1-0111.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     7
+    ],
+    [
+     9
+    ],
+    [
+     11
+    ],
+    [
+     13
+    ],
+    [
+     15
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rcs3-table",
+   "product_type": "linear_actuator",
+   "product_family": "RCS3",
+   "product_name": "RCS3-CT8C / CTZ5C table",
+   "url": "https://www.intelligentactuator.com/pdf/RCS3-CT8C_CJ0210-1A-UST-2-0814.pdf",
+   "pages": [
+    [
+     2
+    ],
+    [
+     3
+    ],
+    [
+     5
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "erc3-slider",
+   "product_type": "linear_actuator",
+   "product_family": "ERC3",
+   "product_name": "ERC3/ERC3D/ERC3CR slider SA5C/SA7C",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/ERC3_CJ0184-4A-UST-2.1A-20230810R2.pdf",
+   "pages": [
+    [
+     15
+    ],
+    [
+     17
+    ],
+    [
+     19
+    ],
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "erc3-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "ERC3",
+   "product_name": "ERC3 rod RA4C/RA6C",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/ERC3_CJ0184-4A-UST-2.1A-20230810R2.pdf",
+   "pages": [
+    [
+     27
+    ],
+    [
+     29
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "lsa-linear-motor",
+   "product_type": "linear_actuator",
+   "product_family": "LSA",
+   "product_name": "LSA linear servo actuator S6-W21 (shaft/flat/medium/large)",
+   "url": "https://www.intelligentactuator.com/pdf/LSA_CJ0094-3A-UST-2-1108.pdf",
+   "pages": [
+    [
+     15
+    ],
+    [
+     17
+    ],
+    [
+     19
+    ],
+    [
+     21
+    ],
+    [
+     23
+    ],
+    [
+     25
+    ],
+    [
+     27
+    ],
+    [
+     29
+    ],
+    [
+     31
+    ],
+    [
+     33
+    ],
+    [
+     35
+    ],
+    [
+     37
+    ],
+    [
+     39
+    ],
+    [
+     41
+    ],
+    [
+     43
+    ],
+    [
+     44
+    ],
+    [
+     45
+    ],
+    [
+     46
+    ],
+    [
+     47
+    ],
+    [
+     48
+    ],
+    [
+     49
+    ],
+    [
+     50
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "linear_motor",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "lsas-linear-motor",
+   "product_type": "linear_actuator",
+   "product_family": "LSAS",
+   "product_name": "LSAS-N10/N15 linear servo actuator",
+   "url": "https://www.intelligentactuator.com/pdf/LSAS-N10_N15-CJ0174-1A.pdf",
+   "pages": [
+    [
+     7
+    ],
+    [
+     8
+    ],
+    [
+     9
+    ],
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     12
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "linear_motor",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "nsa-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "NSA",
+   "product_name": "NSA single-axis robot MXMS-WXMXM",
+   "url": "https://www.intelligentactuator.com/pdf/NSA_CE0266-2A.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     14
+    ],
+    [
+     20
+    ],
+    [
+     26
+    ],
+    [
+     32
+    ],
+    [
+     38
+    ],
+    [
+     44
+    ],
+    [
+     50
+    ],
+    [
+     56
+    ],
+    [
+     62
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ns-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "NS",
+   "product_name": "NS single-axis robot SXM-LZM (legacy)",
+   "url": "https://www.intelligentactuator.com/pdf/NS_CJ0108-4A-1-UST-0709.pdf",
+   "pages": [
+    [
+     7
+    ],
+    [
+     8
+    ],
+    [
+     9
+    ],
+    [
+     10
+    ],
+    [
+     11
+    ],
+    [
+     12
+    ],
+    [
+     13
+    ],
+    [
+     14
+    ],
+    [
+     15
+    ],
+    [
+     16
+    ],
+    [
+     17
+    ],
+    [
+     18
+    ],
+    [
+     19
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ifa-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "IFA",
+   "product_name": "IFA single-axis robot SA/MA/(flat belt)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/IFA_CE0288-2.1A.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     14
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "isb-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "ISB",
+   "product_name": "ISB/ISDB belt single-axis robot SXM-MXMX, ISDB",
+   "url": "https://www.intelligentactuator.com/pdf/ISB-ISDB_CE0245-1A_LTR_20170105.pdf",
+   "pages": [
+    [
+     3
+    ],
+    [
+     5
+    ],
+    [
+     7
+    ],
+    [
+     9
+    ],
+    [
+     11
+    ],
+    [
+     13
+    ],
+    [
+     15
+    ],
+    [
+     17
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ispb-wxm-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "ISPB",
+   "product_name": "ISB/ISPB-WXM/WXMX-750 belt single-axis",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/ISB_ISPB-WXM_WXMX-CE0276-2A_1.pdf",
+   "pages": [
+    [
+     3
+    ],
+    [
+     5
+    ],
+    [
+     6
+    ],
+    [
+     10
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "isa-ispa-single-axis",
+   "product_type": "linear_actuator",
+   "product_family": "ISA/ISPA",
+   "product_name": "ISA/ISPA single-axis robot (legacy, LXUWX/LYM/WXM/WXMX)",
+   "url": "https://www.intelligentactuator.com/pdf/CJ0063-4A_P000-040_ISA_ISPA_Single-Axis.pdf",
+   "pages": [
+    [
+     29
+    ],
+    [
+     30
+    ],
+    [
+     31
+    ],
+    [
+     35
+    ],
+    [
+     36
+    ],
+    [
+     37
+    ],
+    [
+     38
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "rca2-mini-rod-flyer",
+   "product_type": "electric_cylinder",
+   "product_family": "RCA2",
+   "product_name": "Mini RCA2 new models RP3NC/RP4NC rod, TC3NC table",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/FE_Mini-Robo-Cylinder-RCA2_1A_2026AUG.pdf",
+   "pages": [
+    [
+     0
+    ],
+    [
+     1
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-slider-std",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC slider S3/S4/S6/S7/DS, belt B6/B7, wide WS10/12",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     48
+    ],
+    [
+     54
+    ],
+    [
+     60
+    ],
+    [
+     63
+    ],
+    [
+     66
+    ],
+    [
+     69
+    ],
+    [
+     84
+    ],
+    [
+     88
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-slider-belt",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC belt B6S/B7S (+DB)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     92
+    ],
+    [
+     96
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-slider-large",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC large slider S10/S10X/S13/S13X/S15/S15X",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     100
+    ],
+    [
+     104
+    ],
+    [
+     108
+    ],
+    [
+     112
+    ],
+    [
+     116
+    ],
+    [
+     120
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-slider-cleanroom-dustproof",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC cleanroom/dust/splash-proof sliders",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     124
+    ],
+    [
+     128
+    ],
+    [
+     132
+    ],
+    [
+     135
+    ],
+    [
+     138
+    ],
+    [
+     141
+    ],
+    [
+     144
+    ],
+    [
+     147
+    ],
+    [
+     150
+    ],
+    [
+     153
+    ],
+    [
+     278
+    ],
+    [
+     284
+    ],
+    [
+     290
+    ],
+    [
+     294
+    ],
+    [
+     298
+    ],
+    [
+     302
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC rod R6/R7, radial RR3/RR4/RR6/RR7/RR6X/RR7X",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     158
+    ],
+    [
+     162
+    ],
+    [
+     166
+    ],
+    [
+     172
+    ],
+    [
+     178
+    ],
+    [
+     182
+    ],
+    [
+     186
+    ],
+    [
+     190
+    ],
+    [
+     194
+    ],
+    [
+     198
+    ],
+    [
+     202
+    ],
+    [
+     206
+    ],
+    [
+     210
+    ],
+    [
+     214
+    ],
+    [
+     218
+    ],
+    [
+     222
+    ],
+    [
+     310
+    ],
+    [
+     314
+    ],
+    [
+     318
+    ],
+    [
+     322
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rod-guide",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC rod w/ guide RP4/RP5, GS4, GD4/GD5",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     225
+    ],
+    [
+     226
+    ],
+    [
+     228
+    ],
+    [
+     231
+    ],
+    [
+     232
+    ],
+    [
+     233
+    ],
+    [
+     234
+    ],
+    [
+     236
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-table",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "ELECYLINDER EC table TC4/TC5, TW4/TW5",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/Genaral-Catalog-2021_EC_CE9001-2-1.2A-R2023JUN08.pdf",
+   "pages": [
+    [
+     239
+    ],
+    [
+     240
+    ],
+    [
+     242
+    ],
+    [
+     245
+    ],
+    [
+     246
+    ],
+    [
+     248
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-belt",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC belt-driven B6S/B7S/B8S/B8SS (+DB)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Belt-Driven-Type-CE0267-3A_.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     12
+    ],
+    [
+     16
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "belt",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-large-slider",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC large slider S10/S10X/S13/S13X/S15/S15X",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Large-Slider_CE0273-3A.pdf",
+   "pages": [
+    [
+     6
+    ],
+    [
+     10
+    ],
+    [
+     14
+    ],
+    [
+     18
+    ],
+    [
+     22
+    ],
+    [
+     26
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-ultra-large-slider",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC ultra large slider S18/S18X (+LP)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Ultra-Large-Slider_CE0299-1A.pdf",
+   "pages": [
+    [
+     6
+    ],
+    [
+     10
+    ],
+    [
+     14
+    ],
+    [
+     18
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-ultra-large-slider-2025",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC ultra large slider S18/S18LP/S18LFR (flyer)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Ultra-Large-Slider_CE0423-1A_250605.pdf",
+   "pages": [
+    [
+     1
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-wide-slider",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC wide slider WS10/WS12 (+D)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Wide-Slider-CE0280-3.1A.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     12
+    ],
+    [
+     16
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-long-stroke",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC long-stroke slider S3-S7X (+DS)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Long-Stroke-CE0293-2.2A_1.pdf",
+   "pages": [
+    [
+     10
+    ],
+    [
+     16
+    ],
+    [
+     22
+    ],
+    [
+     25
+    ],
+    [
+     28
+    ],
+    [
+     31
+    ],
+    [
+     34
+    ],
+    [
+     38
+    ],
+    [
+     42
+    ],
+    [
+     46
+    ],
+    [
+     50
+    ],
+    [
+     56
+    ],
+    [
+     59
+    ],
+    [
+     62
+    ],
+    [
+     66
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-cleanroom",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC cleanroom sliders (S3-S7X, WS10/12)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Cleanroom-CE0281-3A.pdf",
+   "pages": [
+    [
+     10
+    ],
+    [
+     16
+    ],
+    [
+     22
+    ],
+    [
+     28
+    ],
+    [
+     34
+    ],
+    [
+     38
+    ],
+    [
+     42
+    ],
+    [
+     46
+    ],
+    [
+     50
+    ],
+    [
+     54
+    ],
+    [
+     58
+    ],
+    [
+     62
+    ],
+    [
+     66
+    ],
+    [
+     70
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-slider-dust-splash",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC S6/S7 dust-resistant/dust-proof/splash-proof sliders",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Slider-Dust-resistant-Dust-proof-Splash-proof-CE0296-1A.pdf",
+   "pages": [
+    [
+     6
+    ],
+    [
+     10
+    ],
+    [
+     14
+    ],
+    [
+     15
+    ],
+    [
+     18
+    ],
+    [
+     19
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-s2-slider",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC-S2 20mm-width slider",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-S2_RR2-20mm-Width-CE0410-1.1A.pdf",
+   "pages": [
+    [
+     6
+    ],
+    [
+     10
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rr2-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC-RR2 20mm-width radial cylinder",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-S2_RR2-20mm-Width-CE0410-1.1A.pdf",
+   "pages": [
+    [
+     14
+    ],
+    [
+     18
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-s8-slider",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC-S8/S8X slider (new models, S9 included)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-S8_9NewModels-from-CE9003-2A-Vol2-2023NOV_2.1A.pdf",
+   "pages": [
+    [
+     1
+    ],
+    [
+     4
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ],
+    [
+     13
+    ],
+    [
+     17
+    ],
+    [
+     20
+    ],
+    [
+     23
+    ],
+    [
+     26
+    ],
+    [
+     29
+    ],
+    [
+     33
+    ],
+    [
+     37
+    ],
+    [
+     41
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rr-high-rigidity",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC high-rigidity radial cylinder RR6/RR7/RR6X/RR7X (+D)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-High-Rigidity-Radial-Cylinders-CE0282-1.1A.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     12
+    ],
+    [
+     16
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rr8-rr10",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC-RR8/RR10 radial cylinder (new models)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-RR8-RR10_4NewModels-from-CE9003-2A-Vol2-2023DEC.pdf",
+   "pages": [
+    [
+     1
+    ],
+    [
+     4
+    ],
+    [
+     7
+    ],
+    [
+     10
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-compact",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC compact rod CRP3/CRP5, guided CGD3/CGD5",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Compact-Type-CE0411-1.1A.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     12
+    ],
+    [
+     16
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-compact-table",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC compact table CTC3/CTC5",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Compact-Type-CE0411-1.1A.pdf",
+   "pages": [
+    [
+     24
+    ],
+    [
+     28
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-ultra-mini",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC ultra mini slider SL3, table T3 (rod/guided GDS3/GDB3 handled as rod target)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Ultra-Mini-CE0297-1.3A_.pdf",
+   "pages": [
+    [
+     8
+    ],
+    [
+     20
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-ultra-mini-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC ultra mini guided rod GDS3/GDB3",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Ultra-Mini-CE0297-1.3A_.pdf",
+   "pages": [
+    [
+     12
+    ],
+    [
+     16
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rp4-gd4-mini-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC-RP4/GD4 100mm-stroke mini rod (flyer)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-RP4-GD4-mini-rod-100mm_CE0428-1A_250522.pdf",
+   "pages": [
+    [
+     0
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-rod-double-guide",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC rod with double guide (flyer)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/EC-Rod-with-double-guide_CE0298-1A.pdf",
+   "pages": [
+    [
+     1
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-srg-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "EC",
+   "product_name": "EC-SRG11/SRG15 side-mounted-motor rod",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/ELECYLINDER_3-new-items-added_in-2022_EC-RTC18_EC-SRG11_EC-SRG15.pdf",
+   "pages": [
+    [
+     5
+    ],
+    [
+     9
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  },
+  {
+   "slug": "ec-t2-micro",
+   "product_type": "linear_actuator",
+   "product_family": "EC",
+   "product_name": "EC-T2 micro table + micro rod/gripper family (flyer)",
+   "url": "https://iawpcontupl.s3.us-west-2.amazonaws.com/wp-content/uploads/FE_micro-cylinder_1A_2025MAY.pdf",
+   "pages": [
+    [
+     0
+    ]
+   ],
+   "part_number_pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*(-L\\d+(\\.\\d+)?)?$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.intelligentactuator.com/catalogs/"
+  }
+ ]
+}
