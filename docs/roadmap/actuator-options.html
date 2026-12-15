@@ -51,8 +51,9 @@
         <article class="doc-body">
 <h1 id="actuator_options-show-actuators-as-configurable-series-not-a-wall-of-variant-rows">ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows</h1>
 <blockquote>
-<p>🚧 in progress — P1 (series rollup, opens collapsed by series) in PR
-2026-12-15. P0 and P2 wait on open questions 2 and 3 below.</p>
+<p>🔴 needs sign-off — P1 shipped 2026-12-15 (#544, on staging): linear
+actuators and electric cylinders open collapsed by series. P0 and P2
+wait on open questions 2 and 3 below.</p>
 </blockquote>
 <h2 id="why">Why</h2>
 <p>Linear actuators and electric cylinders are bought as a <strong>series plus
@@ -103,10 +104,22 @@ series; spec-neutral options become list fields.</strong></p>
   including the hostile case where lead A meets speed and lead B meets
   force, which must <strong>not</strong> match.</li>
 </ul>
-<h3 id="p0-optional-before-p1-fill-series-on-the-28-rows-that-lack-it">P0 (optional, before P1) — fill <code>series</code> on the 28 rows that lack it</h3>
-<p>Derive it from the part-number prefix where the catalog's naming makes
-that unambiguous. Dry-run on dev first. This is small and only matters
-if those rows should roll up.</p>
+<h3 id="p0-series-data-quality-seen-once-p1-shipped">P0 — series data quality, seen once P1 shipped</h3>
+<ul>
+<li><strong>28 rows have no series</strong> (TOYO 5, Tolomatic 23). Derive it from the
+  part-number prefix where the catalog's naming makes that unambiguous.
+  Dry-run on dev first.</li>
+<li><strong>Some IAI series are too broad to be useful:</strong> "EC" covers the whole
+  ELECYLINDER line (270 LA variants, 130 EC), "RCP6" has 106 and "RCS4" 102.
+  A finer key, such as the model prefix before the lead suffix (<code>EC-S6</code>,
+  <code>EC-WS10</code>), would give rows a buyer can compare.</li>
+<li><strong>Units differ within a series,</strong> and the collapsed cell shows
+  "varies": Tolomatic IMA stroke (<code>mm</code> + <code>in</code>), CSWX speed (<code>mm/s</code> +
+  <code>mm/sec</code>). This is a pre-existing problem beyond the rollup: the
+  frontend filters read the bare number, so "3 in" already filters as
+  3 mm. The fix is unit normalization on the rows (dev, then staging),
+  not in the UI.</li>
+</ul>
 <h3 id="p2-spec-neutral-options-as-list-fields">P2 — spec-neutral options as list fields</h3>
 <p>Candidates, each optional on <code>LinearActuator</code> and <code>ElectricCylinder</code>.
 Each one goes in <code>quality._META_FIELDS</code> in the same PR, because a new
@@ -153,8 +166,8 @@ until the rest of this ships.</p>
 <li><strong>P2 field list:</strong> are brake / motor orientation / cable length the
    right first three? Or is there an option you filter on in practice
    (cleanroom, IP variant, guide type) that should come first?</li>
-<li><strong>Is P0 worth doing,</strong> or should the 28 series-less rows stay
-   ungrouped?</li>
+<li><strong>P0:</strong> which of the three items (fill missing series, split the coarse
+   IAI series, normalize units) should I do?</li>
 </ol>
 <h2 id="triggers">Triggers</h2>
 <p><code>specodex/models/{linear_actuator,electric_cylinder}.py</code>,
