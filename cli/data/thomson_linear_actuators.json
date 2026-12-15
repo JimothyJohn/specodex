@@ -1,0 +1,672 @@
+{
+ "_run_note": "2026-12-14: products-dev holds 208 Thomson rows (47 linear_actuator, 161 electric_cylinder) from a local guarded Gemini driver (outputs/vendor_ingest/run_guarded.py + outputs/<vendor>_ingest/hints.py, gitignored): per target one excerpt of pages (0-indexed; a list of lists = one excerpt per inner list), read 3x; a row survives when two readings agree and its part number matches part_number_pattern; every number must be printed on its own excerpt (axis tick runs stripped; inch/kgf/lbf/kN equivalents accepted); values converted to mm / kg / N / N·m / mm/s / m/s². Electrak rows are one per (voltage x load code) the ordering key offers; Linear Motion Systems rows one per model page; Movopart M55/M75/M100 carry a -BS-BG / -BS-SG / -BELT-SG / -BELT-BG suffix because one model code is sold in four drive/guide versions with different printed specs. Moment and load-rating fields are left empty: the LMS catalog prints dynamic values only.",
+ "_comment": "Thomson Electrak electric linear actuators (2026 datasheets), the Linear Motion Systems catalog (2018) and PC-Series precision actuators. thomsonlinear.com sits behind a Cloudflare challenge, so the PDFs are official Thomson documents served by distributor mirrors (motionusa S3, movetec.fi, electromate); url is the mirror. Dropped: thomson-electrak-10: legacy 2012 catalog, discontinued, unconfirmed host; thomson-electrak-5: legacy 2012 catalog, discontinued, unconfirmed host; thomson-lm80-rodless: legacy 2012 catalog, discontinued, unconfirmed host; thomson-electrak-pro: legacy 2010 catalog, discontinued; thomson-electrak-2: legacy 2010 catalog, discontinued; thomson-stepper-linear-actuators: lead-screw option matrices; thrust only as curves.",
+ "_source": "https://thomsonlinear.com/en/support/docs-linear-actuators",
+ "manufacturer": "Thomson",
+ "targets": [
+  {
+   "slug": "thomson-electrak-hd",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak HD",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/HD_Actuators.pdf",
+   "pages": [
+    6,
+    1
+   ],
+   "part_number_pattern": "^HD(12|24|48)-B\\d{3}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-ll",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak LL",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/LL_Actuators.pdf",
+   "pages": [
+    5,
+    0,
+    1
+   ],
+   "part_number_pattern": "^LL(24|48)-B\\d{3}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-md",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak MD",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/MD_Actuators.pdf",
+   "pages": [
+    2,
+    1
+   ],
+   "part_number_pattern": "^MD(12|24|48)-[AB]\\d{3}$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-xd",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak XD",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/XD_Actuators.pdf",
+   "pages": [
+    7,
+    0,
+    1,
+    4
+   ],
+   "part_number_pattern": "^XD(24|48)-B\\d{3}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-gx-dc",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak GX DC",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/GX_DC_Actuators.pdf",
+   "pages": [
+    6,
+    0,
+    1
+   ],
+   "part_number_pattern": "^D(12|24|36|48)C-\\d\\d[AB]\\d$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-gx-ac",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak GX AC",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/GX_AC_Actuators.pdf",
+   "pages": [
+    6,
+    0,
+    1
+   ],
+   "part_number_pattern": "^A\\d\\dC\\d\\d[AB]\\d$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-ppa",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak PPA",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/PPA_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^PPA(12|24|36|90)-\\d\\dB\\d\\d$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-1s",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak 1 S",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/1S_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^S(12|24)-\\d\\d[AB]\\d\\d$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-1sp",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak 1 SP",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/1SP_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^SP(12|24)-\\d\\d[AB]\\d\\d$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-050",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak 050",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/ELECTRAK_050_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^DE(12|24|36)-17W4\\d$",
+   "mechanism": "lead_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-throttle",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak Throttle",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/THROTTLE_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^ET(12|24)-(084|174)$",
+   "mechanism": "lead_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-max-jac",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Max Jac",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/MAX_JAC_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^MX(12|24)-[A-Z]\\d$",
+   "mechanism": "lead_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-la14",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak LA14",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/LA_14_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^DA(12|24|36)-\\d\\d[AB]\\d\\dM$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-la24",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "Electrak LA24",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/LA_24_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^AA\\d\\d-\\d\\d[AB]\\d\\dM$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-electrak-m-track",
+   "product_type": "electric_cylinder",
+   "product_family": "Electrak",
+   "product_name": "M-Track",
+   "url": "https://s3.amazonaws.com/www.motionusa.com/nook/2026/M_TRACK_Actuators.pdf",
+   "pages": [
+    4,
+    0,
+    1
+   ],
+   "part_number_pattern": "^M1-D0(12|24)-\\d{4}$",
+   "mechanism": "acme",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-actuators"
+  },
+  {
+   "slug": "thomson-pc-series",
+   "product_type": "electric_cylinder",
+   "product_family": "PC Series",
+   "product_name": "PC25 / PC32 / PC40 precision cylinders",
+   "url": "https://www.electromate.com/media/assets/catalog-library/pdfs/thomson-linear/Thomson_PC_Series_Precision_Linear_Actuators_catalog.pdf",
+   "pages": [
+    21,
+    8,
+    9,
+    11,
+    13
+   ],
+   "part_number_pattern": "^PC(25|32|40)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/design-tools/pc-series-precision-actuators"
+  },
+  {
+   "slug": "thomson-wm-ballscrew",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WM40S/40D/60S/60D/60X/80S/80D/120D PowerLine",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     13
+    ],
+    [
+     14
+    ],
+    [
+     15
+    ],
+    [
+     16
+    ],
+    [
+     17
+    ],
+    [
+     18
+    ],
+    [
+     19
+    ],
+    [
+     20
+    ],
+    [
+     21
+    ],
+    [
+     22
+    ],
+    [
+     23
+    ],
+    [
+     24
+    ],
+    [
+     25
+    ],
+    [
+     26
+    ],
+    [
+     27
+    ],
+    [
+     28
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-wv-ballscrew",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WV60/WV80/WV120 (ball screw, no guide)",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     29
+    ],
+    [
+     31
+    ],
+    [
+     33
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-mlsm-ballscrew",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "MLSM60D / MLSM80D",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     35
+    ],
+    [
+     36
+    ],
+    [
+     37
+    ],
+    [
+     38
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-movopart-m-ball-guide",
+   "product_type": "linear_actuator",
+   "product_family": "Movopart",
+   "product_name": "M55 / M75 / M100 ball screw, ball guide",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     39
+    ],
+    [
+     40
+    ],
+    [
+     41
+    ],
+    [
+     42
+    ],
+    [
+     43
+    ],
+    [
+     44
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-2hb-2rb",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "2HB10 / 2HB20 / 2RB12 / 2RB16 (AccuSlide / RoundRail style)",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     45
+    ],
+    [
+     47
+    ],
+    [
+     49
+    ],
+    [
+     51
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-microstage",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "MicroStage MS25 / MS33",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     53
+    ],
+    [
+     55
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "lead_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-2db-superslide",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "2DB08 / 2DB12O / 2DB12J / 2DB16O / 2DB16J (SuperSlide)",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     57
+    ],
+    [
+     59
+    ],
+    [
+     61
+    ],
+    [
+     63
+    ],
+    [
+     65
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "lead_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-movopart-m-slide-ball",
+   "product_type": "linear_actuator",
+   "product_family": "Movopart",
+   "product_name": "M55 / M75 / M100 ball screw, slide guide",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     69
+    ],
+    [
+     70
+    ],
+    [
+     71
+    ],
+    [
+     72
+    ],
+    [
+     73
+    ],
+    [
+     74
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-belt-ball-guide",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WH40, WM60Z, WM80Z, M55/M75/M100, MLSM80Z belt drive ball guide",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     77
+    ],
+    [
+     78
+    ],
+    [
+     79
+    ],
+    [
+     80
+    ],
+    [
+     81
+    ],
+    [
+     82
+    ],
+    [
+     83
+    ],
+    [
+     84
+    ],
+    [
+     85
+    ],
+    [
+     86
+    ],
+    [
+     87
+    ],
+    [
+     88
+    ],
+    [
+     89
+    ],
+    [
+     90
+    ],
+    [
+     91
+    ],
+    [
+     92
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "belt",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-movopart-m-belt-slide",
+   "product_type": "linear_actuator",
+   "product_family": "Movopart",
+   "product_name": "M50 / M55 / M75 / M100 belt drive slide guide",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     95
+    ],
+    [
+     97
+    ],
+    [
+     98
+    ],
+    [
+     99
+    ],
+    [
+     100
+    ],
+    [
+     101
+    ],
+    [
+     102
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "belt",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-wh-wheel-guide",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WH50 / WH80 / WH120 / MLSH60Z SpeedLine wheel guide",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     105
+    ],
+    [
+     106
+    ],
+    [
+     107
+    ],
+    [
+     108
+    ],
+    [
+     109
+    ],
+    [
+     110
+    ],
+    [
+     111
+    ],
+    [
+     112
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "belt",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-whz",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WHZ50 / WHZ80 belt wheel-guide Z units",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     115
+    ],
+    [
+     116
+    ],
+    [
+     117
+    ],
+    [
+     118
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "belt",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-z-lifting",
+   "product_type": "linear_actuator",
+   "product_family": "Linear Motion Systems",
+   "product_name": "Z2 / Z3 linear lifting units",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     119
+    ],
+    [
+     121
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "belt",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  },
+  {
+   "slug": "thomson-wz-rod",
+   "product_type": "electric_cylinder",
+   "product_family": "Linear Motion Systems",
+   "product_name": "WZ60 / WZ80 linear rod units",
+   "url": "https://movetec.fi/wp-content/uploads/2022/12/Linear_Motion_Systems_cten.pdf",
+   "pages": [
+    [
+     125
+    ],
+    [
+     127
+    ]
+   ],
+   "part_number_pattern": "^[A-Z0-9][A-Z0-9-]{1,14}$",
+   "mechanism": "ball_screw",
+   "source_page": "https://thomsonlinear.com/en/support/docs-linear-motion-systems"
+  }
+ ]
+}

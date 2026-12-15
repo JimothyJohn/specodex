@@ -1,0 +1,414 @@
+{
+ "_run_note": "2026-12-14: products-dev holds 148 Festo rows (106 linear_actuator, 42 electric_cylinder) from a local guarded Gemini driver (outputs/vendor_ingest/run_guarded.py + outputs/<vendor>_ingest/hints.py, gitignored): per target one excerpt of pages (0-indexed; a list of lists = one excerpt per inner list), read 3x; a row survives when two readings agree and its part number matches part_number_pattern; every number must be printed on its own excerpt (axis tick runs stripped; inch/kgf/lbf/kN equivalents accepted); values converted to mm / kg / N / N·m / mm/s / m/s². Only the 'General technical data' / mechanical-data pages are read; the 'Characteristic load values' pages print dynamic permissible forces/torques at a reference service life, so the static-moment fields are left empty. part_number = Festo type-code tokens <series>-<size>[-<pitch>P][-LS]; each target's hint lists the table columns left to right, because Gemini otherwise shifts values across pitch sub-columns. Every row was cross-checked against the page's word coordinates (outputs/festo_ingest/xcheck.py); merged-cell misreads were corrected by hand-checked overrides (e.g. ELGC-BS speed, ESBF-63 repeatability, ELGL-LAS speed/stroke, EGSK repeatability = standard class ±10 µm). Where a row is split by variant, the first (standard) variant is used and the stroke is the longest printed. Integrated-motor units (ELGE/ELGS/EGSS/EPCS/EPCE) carry the nominal 24 V.",
+ "_comment": "Festo electromechanical axes, mini slides and electric cylinders. www.festo.com is Akamai-blocked; per-series catalogues come from Festo's own document host ftp.festo.com (public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/<year>/EN). EGC-FA (guide axis, no drive) and DFPI (pneumatic) are out of scope; ELGM, EGSC-TB, ESBS, ELGT and ELGW catalogues were not found at the guessed paths. Dropped: egsa: EGSA catalogue (2013/03) is marked 'Type discontinued, available up until 2013'.",
+ "_source": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/",
+ "manufacturer": "Festo",
+ "targets": [
+  {
+   "slug": "egc-tb",
+   "product_type": "linear_actuator",
+   "product_family": "EGC-TB-KF",
+   "product_name": "Toothed belt axes EGC-TB-KF",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGC-TB_EN.PDF",
+   "pages": [
+    10,
+    11
+   ],
+   "part_number_pattern": "^(EGC\\-TB\\-KF\\-50|EGC\\-TB\\-KF\\-70|EGC\\-TB\\-KF\\-80|EGC\\-TB\\-KF\\-120|EGC\\-TB\\-KF\\-185)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egc-bs",
+   "product_type": "linear_actuator",
+   "product_family": "EGC-BS-KF",
+   "product_name": "Ball screw axes EGC-BS-KF",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGC-BS_EN.PDF",
+   "pages": [
+    10,
+    11
+   ],
+   "part_number_pattern": "^(EGC\\-BS\\-KF\\-70\\-10P|EGC\\-BS\\-KF\\-80\\-10P|EGC\\-BS\\-KF\\-80\\-20P|EGC\\-BS\\-KF\\-120\\-10P|EGC\\-BS\\-KF\\-120\\-25P|EGC\\-BS\\-KF\\-185\\-40P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egc-hd-tb",
+   "product_type": "linear_actuator",
+   "product_family": "EGC-HD-TB",
+   "product_name": "Toothed belt axes EGC-HD-TB",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN_US/EGC_HD_TB_ENUS.PDF",
+   "pages": [
+    9,
+    10
+   ],
+   "part_number_pattern": "^(EGC\\-HD\\-TB\\-125|EGC\\-HD\\-TB\\-160|EGC\\-HD\\-TB\\-220)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egc-hd-bs",
+   "product_type": "linear_actuator",
+   "product_family": "EGC-HD-BS",
+   "product_name": "Ball screw axes EGC-HD-BS",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGC-HD-BS_EN.PDF",
+   "pages": [
+    9,
+    10
+   ],
+   "part_number_pattern": "^(EGC\\-HD\\-BS\\-125\\-10P|EGC\\-HD\\-BS\\-160\\-10P|EGC\\-HD\\-BS\\-160\\-20P|EGC\\-HD\\-BS\\-220\\-10P|EGC\\-HD\\-BS\\-220\\-25P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-tb-kf",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-TB-KF",
+   "product_name": "Toothed belt axes ELGA-TB-KF (recirculating ball guide)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-TB_EN.PDF",
+   "pages": [
+    12,
+    13
+   ],
+   "part_number_pattern": "^(ELGA\\-TB\\-KF\\-70|ELGA\\-TB\\-KF\\-80|ELGA\\-TB\\-KF\\-120|ELGA\\-TB\\-KF\\-150)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-tb-kf-f1",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-TB-KF-F1",
+   "product_name": "Toothed belt axes ELGA-TB-KF-F1 (food zone)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-TB_EN.PDF",
+   "pages": [
+    31,
+    32
+   ],
+   "part_number_pattern": "^(ELGA\\-TB\\-KF\\-F1\\-70|ELGA\\-TB\\-KF\\-F1\\-80|ELGA\\-TB\\-KF\\-F1\\-120)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-tb-rf",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-TB-RF",
+   "product_name": "Toothed belt axes ELGA-TB-RF (roller guide)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-TB_EN.PDF",
+   "pages": [
+    48,
+    49
+   ],
+   "part_number_pattern": "^(ELGA\\-TB\\-RF\\-70|ELGA\\-TB\\-RF\\-80|ELGA\\-TB\\-RF\\-120)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-tb-rf-f1",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-TB-RF-F1",
+   "product_name": "Toothed belt axes ELGA-TB-RF-F1 (food zone)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-TB_EN.PDF",
+   "pages": [
+    65,
+    66
+   ],
+   "part_number_pattern": "^(ELGA\\-TB\\-RF\\-F1\\-70|ELGA\\-TB\\-RF\\-F1\\-80|ELGA\\-TB\\-RF\\-F1\\-120)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-tb-g",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-TB-G",
+   "product_name": "Toothed belt axes ELGA-TB-G (plain bearing)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-TB_EN.PDF",
+   "pages": [
+    82,
+    83
+   ],
+   "part_number_pattern": "^(ELGA\\-TB\\-G\\-70|ELGA\\-TB\\-G\\-80|ELGA\\-TB\\-G\\-120)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elga-bs",
+   "product_type": "linear_actuator",
+   "product_family": "ELGA-BS-KF",
+   "product_name": "Ball screw axes ELGA-BS-KF",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGA-BS_EN.PDF",
+   "pages": [
+    10,
+    11
+   ],
+   "part_number_pattern": "^(ELGA\\-BS\\-KF\\-70\\-10P|ELGA\\-BS\\-KF\\-80\\-10P|ELGA\\-BS\\-KF\\-80\\-20P|ELGA\\-BS\\-KF\\-120\\-10P|ELGA\\-BS\\-KF\\-120\\-25P|ELGA\\-BS\\-KF\\-150\\-40P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgc-tb",
+   "product_type": "linear_actuator",
+   "product_family": "ELGC-TB-KF",
+   "product_name": "Toothed belt axis ELGC-TB",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGC-TB_EN.PDF",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^(ELGC\\-TB\\-KF\\-45|ELGC\\-TB\\-KF\\-60|ELGC\\-TB\\-KF\\-80)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgc-bs",
+   "product_type": "linear_actuator",
+   "product_family": "ELGC-BS-KF",
+   "product_name": "Ball screw axis ELGC-BS",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGC-BS_EN.PDF",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^(ELGC\\-BS\\-KF\\-32\\-8P|ELGC\\-BS\\-KF\\-45\\-10P|ELGC\\-BS\\-KF\\-60\\-12P|ELGC\\-BS\\-KF\\-80\\-16P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elge-tb",
+   "product_type": "linear_actuator",
+   "product_family": "ELGE-TB",
+   "product_name": "Toothed belt axis unit ELGE-TB (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGE-TB_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(ELGE\\-TB\\-35)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgs-bs",
+   "product_type": "linear_actuator",
+   "product_family": "ELGS-BS",
+   "product_name": "Spindle axis unit ELGS-BS (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGS-BS_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(ELGS\\-BS\\-32\\-8P|ELGS\\-BS\\-45\\-10P|ELGS\\-BS\\-60\\-12P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgs-tb",
+   "product_type": "linear_actuator",
+   "product_family": "ELGS-TB",
+   "product_name": "Toothed belt axis unit ELGS-TB (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGS-TB_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(ELGS\\-TB\\-45|ELGS\\-TB\\-60)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgd-bs",
+   "product_type": "linear_actuator",
+   "product_family": "ELGD-BS",
+   "product_name": "Ball screw axes ELGD-BS",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGD-BS_EN.PDF",
+   "pages": [
+    5,
+    6,
+    7
+   ],
+   "part_number_pattern": "^(ELGD\\-BS\\-60\\-5P|ELGD\\-BS\\-60\\-10P|ELGD\\-BS\\-80\\-5P|ELGD\\-BS\\-80\\-10P|ELGD\\-BS\\-80\\-20P|ELGD\\-BS\\-120\\-5P|ELGD\\-BS\\-120\\-10P|ELGD\\-BS\\-120\\-30P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgd-tb",
+   "product_type": "linear_actuator",
+   "product_family": "ELGD-TB",
+   "product_name": "Toothed belt axes ELGD-TB",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGD-TB_EN.PDF",
+   "pages": [
+    6,
+    7,
+    8
+   ],
+   "part_number_pattern": "^(ELGD\\-TB\\-60|ELGD\\-TB\\-80|ELGD\\-TB\\-120)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgr",
+   "product_type": "linear_actuator",
+   "product_family": "ELGR-TB",
+   "product_name": "Toothed belt axes ELGR (ball guide and plain-bearing GF)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELGR_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(ELGR\\-TB\\-35|ELGR\\-TB\\-45|ELGR\\-TB\\-55)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elcc",
+   "product_type": "linear_actuator",
+   "product_family": "ELCC",
+   "product_name": "Cantilever axes ELCC",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ELCC_EN.PDF",
+   "pages": [
+    6,
+    7
+   ],
+   "part_number_pattern": "^(ELCC\\-60|ELCC\\-70|ELCC\\-90|ELCC\\-110)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "elgl-las",
+   "product_type": "linear_actuator",
+   "product_family": "ELGL-LAS",
+   "product_name": "Linear drives ELGL-LAS (air bearing, linear motor)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2023/EN/ELGL-LAS_EN.PDF",
+   "pages": [
+    5,
+    6,
+    7,
+    8
+   ],
+   "part_number_pattern": "^(ELGL\\-LAS\\-30\\-S|ELGL\\-LAS\\-64\\-S|ELGL\\-LAS\\-64\\-M|ELGL\\-LAS\\-120\\-S|ELGL\\-LAS\\-120\\-M|ELGL\\-LAS\\-120\\-L)$",
+   "mechanism": "linear_motor",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egsk",
+   "product_type": "linear_actuator",
+   "product_family": "EGSK",
+   "product_name": "Electric slides EGSK",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGSK_EN.PDF",
+   "pages": [
+    8,
+    9
+   ],
+   "part_number_pattern": "^(EGSK\\-15\\-1P|EGSK\\-15\\-2P|EGSK\\-20\\-1P|EGSK\\-20\\-6P|EGSK\\-26\\-2P|EGSK\\-26\\-6P|EGSK\\-33\\-6P|EGSK\\-33\\-10P|EGSK\\-46\\-10P|EGSK\\-46\\-20P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egsl",
+   "product_type": "linear_actuator",
+   "product_family": "EGSL",
+   "product_name": "Mini slide EGSL",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGSL_EN.PDF",
+   "pages": [
+    3
+   ],
+   "part_number_pattern": "^(EGSL\\-35\\-8P|EGSL\\-45\\-3P|EGSL\\-45\\-10P|EGSL\\-55\\-5P|EGSL\\-55\\-12\\.7P|EGSL\\-75\\-10P|EGSL\\-75\\-20P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egsc-bs",
+   "product_type": "linear_actuator",
+   "product_family": "EGSC-BS",
+   "product_name": "Mini slide EGSC-BS",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGSC-BS_EN.PDF",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^(EGSC\\-BS\\-25\\-2P|EGSC\\-BS\\-25\\-6P|EGSC\\-BS\\-32\\-3P|EGSC\\-BS\\-32\\-8P|EGSC\\-BS\\-45\\-3P|EGSC\\-BS\\-45\\-10P|EGSC\\-BS\\-60\\-5P|EGSC\\-BS\\-60\\-12P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "egss-bs",
+   "product_type": "linear_actuator",
+   "product_family": "EGSS-BS",
+   "product_name": "Mini slide unit EGSS-BS (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EGSS-BS_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(EGSS\\-BS\\-32\\-8P|EGSS\\-BS\\-45\\-10P|EGSS\\-BS\\-60\\-12P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "esbf",
+   "product_type": "electric_cylinder",
+   "product_family": "ESBF",
+   "product_name": "Electric cylinders ESBF (ISO 15552)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/ESBF_EN.PDF",
+   "pages": [
+    6,
+    7
+   ],
+   "part_number_pattern": "^(ESBF\\-32\\-5P|ESBF\\-32\\-10P|ESBF\\-40\\-5P|ESBF\\-40\\-10P|ESBF\\-40\\-16P|ESBF\\-50\\-5P|ESBF\\-50\\-10P|ESBF\\-50\\-20P|ESBF\\-63\\-5P|ESBF\\-63\\-10P|ESBF\\-63\\-25P|ESBF\\-80\\-5P|ESBF\\-80\\-15P|ESBF\\-80\\-32P|ESBF\\-100\\-5P|ESBF\\-100\\-20P|ESBF\\-100\\-40P|ESBF\\-32\\-2\\.5P\\-LS|ESBF\\-40\\-3P\\-LS|ESBF\\-50\\-4P\\-LS)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "epcc",
+   "product_type": "electric_cylinder",
+   "product_family": "EPCC",
+   "product_name": "Electric cylinder EPCC",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EPCC_EN.PDF",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^(EPCC\\-25\\-2P|EPCC\\-25\\-6P|EPCC\\-32\\-3P|EPCC\\-32\\-8P|EPCC\\-45\\-3P|EPCC\\-45\\-10P|EPCC\\-60\\-5P|EPCC\\-60\\-12P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "epco",
+   "product_type": "electric_cylinder",
+   "product_family": "EPCO",
+   "product_name": "Electric cylinders EPCO (with motor)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2023/EN/EPCO_EN.PDF",
+   "pages": [
+    8,
+    9,
+    10
+   ],
+   "part_number_pattern": "^(EPCO\\-16\\-3P|EPCO\\-16\\-8P|EPCO\\-25\\-3P|EPCO\\-25\\-10P|EPCO\\-40\\-5P|EPCO\\-40\\-12\\.7P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "epce-tb",
+   "product_type": "electric_cylinder",
+   "product_family": "EPCE-TB",
+   "product_name": "Electric cylinder unit EPCE-TB (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EPCE_EN.PDF",
+   "pages": [
+    6,
+    7
+   ],
+   "part_number_pattern": "^(EPCE\\-TB\\-45|EPCE\\-TB\\-60)$",
+   "mechanism": "belt",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  },
+  {
+   "slug": "epcs",
+   "product_type": "electric_cylinder",
+   "product_family": "EPCS",
+   "product_name": "Electric cylinder unit EPCS (integrated stepper)",
+   "url": "https://ftp.festo.com/public/PNEUMATIC/SOFTWARE_SERVICE/Documentation/2026/EN/EPCS_EN.PDF",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^(EPCS\\-32\\-3P|EPCS\\-32\\-8P|EPCS\\-45\\-3P|EPCS\\-45\\-10P|EPCS\\-60\\-5P|EPCS\\-60\\-12P)$",
+   "mechanism": "ball_screw",
+   "source_page": "Festo catalogue PDF (ftp.festo.com document host, Festo-operated; www.festo.com is Akamai-blocked)"
+  }
+ ]
+}
