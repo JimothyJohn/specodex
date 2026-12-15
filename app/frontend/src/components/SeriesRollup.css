@@ -14,10 +14,14 @@
   background: var(--bg-tertiary);
 }
 
+/* Wraps the count onto its own line when a long series name needs the
+ * width, instead of ellipsizing the name. */
 .product-series-identity {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.45rem;
+  column-gap: 0.45rem;
+  white-space: normal;
 }
 
 .product-series-toggle {
@@ -33,8 +37,10 @@
 }
 
 .product-series-name {
+  max-width: calc(100% - 1.45rem);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .product-series-count {
