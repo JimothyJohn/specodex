@@ -57,3 +57,10 @@
 .product-series-variant .product-info-part {
   padding-left: 1.45rem;
 }
+
+/* Same last-row rule as .product-card-minimal (App.css) when a collapsed
+ * series is the table's last row: no doubled rule against the frame. */
+.product-series-row:last-child .product-card-info,
+.product-series-row:last-child .spec-header-item {
+  border-bottom: none;
+}

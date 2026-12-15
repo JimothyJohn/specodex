@@ -53,9 +53,9 @@ series; spec-neutral options become list fields.**
   lead-coupling rule above, made executable. Expanding the series shows
   only the variants that matched.
 - The stroke filter keeps its range rule per variant (#540).
-- Mirror the rule in `ColumnHeader` (products) and check whether
-  `FilterChip` (datasheets) needs it; see memory on the two filter
-  UIs.
+- `ColumnHeader` and `FilterChip` need no change. The rule falls out of
+  filtering rows before grouping. Header histograms and the toolbar's
+  "N / M matching" still count rows.
 - Tests: the tester pins the "one variant must satisfy all" rule,
   including the hostile case where lead A meets speed and lead B meets
   force, which must **not** match.
@@ -112,8 +112,8 @@ until the rest of this ships.
 
 ## Open questions for Nick
 
-1. ~~Rollup default~~ — answer (Nick, 2026-12-15): **open collapsed by
-   series.** No flat toggle; each series expands in place.
+1. **Rollup default — answered (Nick, 2026-12-15): open collapsed by
+   series.** There's no flat toggle; each series expands in place.
 2. **P2 field list:** are brake / motor orientation / cable length the
    right first three? Or is there an option you filter on in practice
    (cleanroom, IP variant, guide type) that should come first?

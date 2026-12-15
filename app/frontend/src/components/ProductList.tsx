@@ -37,6 +37,7 @@ import { useIsNarrow } from '../utils/useIsNarrow';
 import TypeTiles from './TypeTiles';
 import MobileProductCards, { orderCardSpecs } from './MobileProductCards';
 import MobileFilterSheet from './MobileFilterSheet';
+import { isPlaceholder } from '../utils/sanitize';
 import { groupBySeries, SERIES_GROUPED_TYPES, type SeriesGroup } from '../utils/seriesGroups';
 import './SeriesRollup.css';
 
@@ -994,8 +995,14 @@ export default function ProductList() {
     let nonNumeric = false;
     for (const v of variants) {
       const raw = (v as any)[attrKey];
-      if (raw === null || raw === undefined || raw === '') continue;
-      shown.add(extractNumericOnly(raw, sys) || formatValue(raw, 0, 5, sys));
+      // Missing, placeholder ("N/A") and value-less stubs ({value: null})
+      // don't count, so one blank variant can't turn a span into "varies".
+      if (raw === '' || isPlaceholder(raw)) continue;
+      if (typeof raw === 'object' && !Array.isArray(raw)
+          && (raw.value === null || raw.value === undefined)
+          && (raw.min === null || raw.min === undefined)
+          && (raw.max === null || raw.max === undefined)) continue;
+      shown.add((extractNumericOnly(raw, sys) || formatValue(raw, 0, 5, sys)).trim());
       if (typeof raw === 'number') {
         nums.push(raw);
       } else if (raw && typeof raw === 'object' && typeof raw.value === 'number') {
@@ -1377,11 +1384,11 @@ export default function ProductList() {
             >
               {hasMoreRows ? (
                 <span className="infinite-scroll-status">
-                  Loading more… ({windowedCount} of {windowTotal}{seriesGrouping ? ' series' : ''})
+                  Loading more… ({windowedCount} of {windowTotal}{seriesGrouping ? ' rows' : ''})
                 </span>
               ) : displayProducts.length > 0 ? (
                 <span className="infinite-scroll-status">
-                  End of {displayProducts.length} results{seriesGrouping ? ` in ${seriesGroups.length} series` : ''}
+                  End of {displayProducts.length} results{seriesGrouping ? ` in ${seriesGroups.length} rows` : ''}
                 </span>
               ) : null}
             </div>
