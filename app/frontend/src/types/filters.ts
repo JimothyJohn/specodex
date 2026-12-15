@@ -247,6 +247,8 @@ const CATEGORY_BY_KEY: Record<string, AttributeCategory> = {
   mounting_types: 'mechanical',
   materials: 'mechanical',
   stroke: 'mechanical',
+  min_stroke: 'mechanical',
+  stroke_increment: 'mechanical',
   max_push_force: 'mechanical',
   max_pull_force: 'mechanical',
   continuous_force: 'mechanical',
@@ -647,6 +649,8 @@ export const getElectricCylinderAttributes = (): AttributeMetadata[] => [
   { key: 'type', displayName: 'Type', type: 'string', applicableTypes: ['electric_cylinder'] },
   { key: 'series', displayName: 'Series', type: 'string', applicableTypes: ['electric_cylinder'] },
   { key: 'stroke', displayName: 'Stroke', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm', defaultVisible: true },
+  { key: 'min_stroke', displayName: 'Min Stroke', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm', defaultVisible: false },
+  { key: 'stroke_increment', displayName: 'Stroke Increment', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm', defaultVisible: false },
   { key: 'max_push_force', displayName: 'Max Push Force', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'N', defaultVisible: true },
   { key: 'continuous_force', displayName: 'Continuous Force', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'N', defaultVisible: true },
   { key: 'max_linear_speed', displayName: 'Max Linear Speed', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm/s', defaultVisible: true },
@@ -688,6 +692,8 @@ export const getLinearActuatorAttributes = (): AttributeMetadata[] => [
   { key: 'type', displayName: 'Type', type: 'string', applicableTypes: [LA] },
   { key: 'series', displayName: 'Series', type: 'string', applicableTypes: [LA] },
   { key: 'stroke', displayName: 'Stroke', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm', defaultVisible: true },
+  { key: 'min_stroke', displayName: 'Min Stroke', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm' },
+  { key: 'stroke_increment', displayName: 'Stroke Increment', type: 'object', applicableTypes: [LA], nested: true, unit: 'mm' },
   { key: 'max_work_load', displayName: 'Payload', type: 'object', applicableTypes: [LA], nested: true, unit: 'kg', defaultVisible: true },
   { key: 'max_push_force', displayName: 'Thrust', type: 'object', applicableTypes: [LA], nested: true, unit: 'N', defaultVisible: true },
   { key: 'max_acceleration', displayName: 'Acceleration', type: 'object', applicableTypes: [LA], nested: true, defaultVisible: true },
@@ -1156,6 +1162,24 @@ export const getAvailableOperators = (products: Product[], attribute: string): C
 // ========== Filtering Functions ==========
 
 /**
+ * A `stroke >= N` / `stroke > N` filter reads as "I need an N mm stroke".
+ * Actuator strokes are configurable from `min_stroke` up to `stroke` (the
+ * maximum), so such a filter also requires `min_stroke <= N` when the row
+ * prints one. Rows without a numeric `min_stroke` are judged on the maximum
+ * alone. `stroke_increment` is informational: vendors cut custom lengths.
+ */
+const isRequiredStrokeFilter = (filter: FilterCriterion): boolean =>
+  filter.attribute === 'stroke' &&
+  typeof filter.value === 'number' &&
+  (filter.operator === '>=' || filter.operator === '>');
+
+const strokeReachesDownTo = (product: Product, required: number): boolean => {
+  const minStroke = extractNumericValue(getNestedValue(product, 'min_stroke'));
+  if (minStroke === null || !Number.isFinite(minStroke)) return true;
+  return minStroke <= required;
+};
+
+/**
  * Apply filters to products (client-side filtering)
  *
  * Implements multi-criteria AND logic filtering:
@@ -1208,7 +1232,10 @@ export const applyFilters = (products: Product[], filters: FilterCriterion[]): P
       }
 
       // ===== CHECK IF VALUE MATCHES FILTER =====
-      const matches = matchesFilter(value, filter);
+      let matches = matchesFilter(value, filter);
+      if (matches && isRequiredStrokeFilter(filter)) {
+        matches = strokeReachesDownTo(product, filter.value as number);
+      }
 
       // Apply filter logic
       if (filter.mode === 'include' && !matches) return false; // Must match

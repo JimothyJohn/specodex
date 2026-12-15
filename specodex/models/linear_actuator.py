@@ -46,6 +46,16 @@ class LinearActuator(ProductBase):
 
     # --- Linear motion specs ---
     stroke: Length = Field(None, description="Maximum linear travel (e.g., in mm)")
+    min_stroke: Length = Field(
+        None,
+        description="Shortest orderable stroke of the series (e.g., in mm); the stroke "
+        "is configurable anywhere from min_stroke to stroke",
+    )
+    stroke_increment: Length = Field(
+        None,
+        description="Step between orderable strokes (e.g., 50 mm), when the vendor "
+        "prints one",
+    )
     max_work_load: Mass = Field(
         None,
         description="Maximum payload mass the carriage can move (e.g., in kg)",

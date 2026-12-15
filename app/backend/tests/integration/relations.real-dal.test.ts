@@ -152,6 +152,38 @@ describe('/api/v1/relations — real-DAL integration', () => {
       expect(res.body.data[0].product_id).toBe('long-strong');
     });
 
+    it('applies the stroke range (min_stroke .. stroke) through the real DAL', async () => {
+      // Orderable from 100 mm up to 800 mm.
+      await db.create({
+        product_id: 'ranged',
+        product_type: 'linear_actuator',
+        manufacturer: 'A',
+        stroke: { value: 800, unit: 'mm' },
+        min_stroke: { value: 100, unit: 'mm' },
+        stroke_increment: { value: 50, unit: 'mm' },
+      } as unknown as Product);
+      // Pre-change row shape: max stroke only.
+      await db.create({
+        product_id: 'no-min',
+        product_type: 'linear_actuator',
+        manufacturer: 'A',
+        stroke: { value: 800, unit: 'mm' },
+      } as unknown as Product);
+
+      const idsFor = async (n: number): Promise<string[]> => {
+        const res = await request(app).get(`/api/v1/relations/actuators?min_stroke_mm=${n}`);
+        expect(res.status).toBe(200);
+        expect(res.body.total).toBe(2);
+        return (res.body.data as { product_id: string }[]).map(r => r.product_id).sort();
+      };
+
+      expect(await idsFor(450)).toEqual(['no-min', 'ranged']);
+      expect(await idsFor(50)).toEqual(['no-min']);
+      expect(await idsFor(100)).toEqual(['no-min', 'ranged']);
+      expect(await idsFor(800)).toEqual(['no-min', 'ranged']);
+      expect(await idsFor(801)).toEqual([]);
+    });
+
     it('returns an empty list with total=0 when no actuators are seeded', async () => {
       const res = await request(app).get('/api/v1/relations/actuators?min_stroke_mm=1');
       expect(res.status).toBe(200);

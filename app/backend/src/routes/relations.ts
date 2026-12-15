@@ -76,6 +76,7 @@ interface ActuatorRecord {
   motor_mount_pattern?: string | null;
   // Requirements-narrowing fields (compatible_actuators floors).
   stroke?: ValueUnit | null;
+  min_stroke?: ValueUnit | null;
   max_push_force?: ValueUnit | null;
   max_linear_speed?: ValueUnit | null;
   [key: string]: unknown;
@@ -166,6 +167,21 @@ function meetsFloor(
 }
 
 /**
+ * Port of relations.py `_stroke_reaches_down_to`: the stroke is orderable
+ * from `min_stroke` up to `stroke`, so a required stroke below `min_stroke`
+ * can't be built. A missing, non-finite or non-mm `min_stroke` says nothing;
+ * the row is then judged on its maximum alone.
+ */
+function strokeReachesDownTo(
+  minStroke: ValueUnit | null | undefined,
+  strokeMm: number,
+): boolean {
+  if (!minStroke || minStroke.value == null || minStroke.unit !== 'mm') return true;
+  if (!Number.isFinite(minStroke.value)) return true;
+  return minStroke.value <= strokeMm;
+}
+
+/**
  * Distribution-position metadata attached to each actuator candidate
  * in the `/actuators` response. Drives todo/BUILD.md Part 3's
  * "8th most common stroke in catalogue" badge. Computed once per
@@ -248,7 +264,13 @@ function compatibleActuators(
   },
 ): ActuatorRecord[] {
   return actuatorDb.filter(a => {
-    if (floors.minStrokeMm != null && !meetsFloor(a.stroke, floors.minStrokeMm, 'mm')) {
+    if (
+      floors.minStrokeMm != null &&
+      !(
+        meetsFloor(a.stroke, floors.minStrokeMm, 'mm') &&
+        strokeReachesDownTo(a.min_stroke, floors.minStrokeMm)
+      )
+    ) {
       return false;
     }
     if (
