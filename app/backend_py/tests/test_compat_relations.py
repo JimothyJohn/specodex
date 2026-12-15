@@ -205,6 +205,69 @@ def actuators_client(
     return TestClient(main_mod.app)
 
 
+@pytest.fixture
+def ranged_actuators_client(
+    dynamodb_table, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
+    """Client over a table with one range-configurable actuator
+    (100..800 mm) and one pre-change row carrying only a max stroke."""
+    monkeypatch.setenv("APP_MODE", "admin")
+    monkeypatch.setenv("NODE_ENV", "test")
+    monkeypatch.setenv("DYNAMODB_TABLE_NAME", "products")
+
+    service = DynamoDBClient(table_name="products")
+    service.create(
+        LinearActuator(
+            product_name="Actuator ranged",
+            manufacturer="Mfg",
+            product_type="linear_actuator",
+            part_number="LA-ranged",
+            stroke={"value": 800, "unit": "mm"},
+            min_stroke={"value": 100, "unit": "mm"},
+            stroke_increment={"value": 50, "unit": "mm"},
+        )
+    )
+    service.create(
+        LinearActuator(
+            product_name="Actuator no-min",
+            manufacturer="Mfg",
+            product_type="linear_actuator",
+            part_number="LA-no-min",
+            stroke={"value": 800, "unit": "mm"},
+        )
+    )
+
+    import app.backend_py.src.main as main_mod
+
+    importlib.reload(main_mod)
+    return TestClient(main_mod.app)
+
+
+class TestActuatorsRouteStrokeRange:
+    """Required stroke N fits when stroke >= N and (min_stroke absent or
+    min_stroke <= N); stroke_increment is not enforced."""
+
+    @pytest.mark.parametrize(
+        "n,expected",
+        [
+            (450, {"LA-ranged", "LA-no-min"}),
+            (50, {"LA-no-min"}),
+            (100, {"LA-ranged", "LA-no-min"}),
+            (800, {"LA-ranged", "LA-no-min"}),
+            (333, {"LA-ranged", "LA-no-min"}),  # off the 50 mm grid
+            (801, set()),
+        ],
+    )
+    def test_stroke_range(self, ranged_actuators_client, n, expected) -> None:
+        resp = ranged_actuators_client.get(
+            f"/api/v1/relations/actuators?min_stroke_mm={n}"
+        )
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert {r["part_number"] for r in body["data"]} == expected, body
+        assert body["total"] == 2
+
+
 class TestActuatorsRoute:
     """`GET /api/v1/relations/actuators` — Build's first slot-fill query
     (todo/BUILD.md Part 4). Mirrors the Express route's contract."""

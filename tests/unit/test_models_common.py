@@ -4,10 +4,15 @@ import pytest
 
 from specodex.models.common import (
     Current,
+    CurrentRange,
     Force,
     ForceRange,
+    Inductance,
+    Inertia,
+    Length,
     Mass,
     MinMaxUnit,
+    Torque,
     Voltage,
     ValueUnit,
     VoltageRange,
@@ -671,3 +676,176 @@ class TestFlangeMountingDimensions:
         assert m.mounting_flange is None
         assert m.shaft_length is None
         assert m.shaft_modification is None
+
+
+# ---------------------------------------------------------------------------
+# MICRO SIGN (U+00B5) vs GREEK SMALL LETTER MU (U+03BC)
+#
+# PDFs and Gemini output almost always spell micro with the MICRO SIGN ``µ``;
+# the unit tables spell it with Greek ``μ``. The two are the same unit to a
+# reader, so a typed field must treat them identically: never drop the
+# micro-sign spelling, and produce exactly what the Greek spelling produces.
+# Superscripts in canonical units (``kg·cm²``, ``m/s²``) must survive — a
+# blanket NFKC fold would turn ``²`` into ``2``.
+# ---------------------------------------------------------------------------
+
+_GREEK_MU = "μ"
+_MICRO_SIGN = "µ"
+
+
+def _probe(alias):
+    class _M(BaseModel):
+        v: alias = None
+
+    return _M
+
+
+def _as_tuple(x):
+    if x is None:
+        return None
+    if isinstance(x, MinMaxUnit):
+        return (x.min, x.max, x.unit)
+    return (x.value, x.unit)
+
+
+# (alias, family-unit with Greek-mu prefix)
+_MICRO_PREFIXED = [
+    pytest.param(Current, "μA", id="current-uA"),
+    pytest.param(Torque, "μNm", id="torque-uNm"),
+    pytest.param(Length, "μm", id="length-um"),
+    pytest.param(Inductance, "μH", id="inductance-uH"),
+]
+
+
+class TestMicroSignUnits:
+    def test_code_points_are_the_ones_under_test(self):
+        assert _GREEK_MU == "μ" and ord(_GREEK_MU) == 0x03BC
+        assert _MICRO_SIGN == "µ" and ord(_MICRO_SIGN) == 0x00B5
+        assert _GREEK_MU != _MICRO_SIGN
+
+    @pytest.mark.parametrize("alias,greek_unit", _MICRO_PREFIXED)
+    def test_greek_mu_dict_is_accepted(self, alias, greek_unit):
+        """Baseline: the Greek-mu spelling is accepted today."""
+        M = _probe(alias)
+        assert M(v={"value": 8, "unit": greek_unit}).v is not None
+
+    @pytest.mark.parametrize("alias,greek_unit", _MICRO_PREFIXED)
+    def test_micro_sign_dict_matches_greek_mu(self, alias, greek_unit):
+        M = _probe(alias)
+        micro_unit = greek_unit.replace(_GREEK_MU, _MICRO_SIGN)
+        greek = M(v={"value": 8, "unit": greek_unit}).v
+        micro = M(v={"value": 8, "unit": micro_unit}).v
+        assert micro is not None, (
+            f"{micro_unit!r} dropped; {greek_unit!r} gives {greek!r}"
+        )
+        assert _as_tuple(micro) == _as_tuple(greek)
+
+    @pytest.mark.parametrize("alias,greek_unit", _MICRO_PREFIXED)
+    def test_micro_sign_string_matches_greek_mu(self, alias, greek_unit):
+        M = _probe(alias)
+        micro_unit = greek_unit.replace(_GREEK_MU, _MICRO_SIGN)
+        greek = M(v=f"8 {greek_unit}").v
+        micro = M(v=f"8 {micro_unit}").v
+        assert greek is not None
+        assert micro is not None, (
+            f"'8 {micro_unit}' dropped; '8 {greek_unit}' gives {greek!r}"
+        )
+        assert _as_tuple(micro) == _as_tuple(greek)
+
+    def test_micro_sign_range_dict_matches_greek_mu(self):
+        M = _probe(CurrentRange)
+        greek = M(v={"min": 1, "max": 8, "unit": "μA"}).v
+        micro = M(v={"min": 1, "max": 8, "unit": "µA"}).v
+        assert greek is not None
+        assert micro is not None, f"'µA' range dropped; 'μA' gives {greek!r}"
+        assert _as_tuple(micro) == _as_tuple(greek)
+
+    def test_micro_sign_range_string_matches_greek_mu(self):
+        M = _probe(CurrentRange)
+        greek = M(v="1-8;μA").v
+        micro = M(v="1-8;µA").v
+        assert greek is not None
+        assert micro is not None, f"'1-8;µA' dropped; '1-8;μA' gives {greek!r}"
+        assert _as_tuple(micro) == _as_tuple(greek)
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            pytest.param({"value": 8, "unit": "µm"}, id="dict"),
+            pytest.param("8 µm", id="string"),
+        ],
+    )
+    def test_linear_actuator_repeatability_reported_case(self, raw):
+        """The reported reproduction: LinearActuator.positioning_repeatability."""
+        from specodex.models.linear_actuator import LinearActuator
+
+        greek_raw = {"value": 8, "unit": "μm"} if isinstance(raw, dict) else "8 μm"
+        greek = LinearActuator(
+            product_name="x", manufacturer="y", positioning_repeatability=greek_raw
+        ).positioning_repeatability
+        micro = LinearActuator(
+            product_name="x", manufacturer="y", positioning_repeatability=raw
+        ).positioning_repeatability
+        assert greek is not None
+        assert micro is not None, f"{raw!r} dropped; Greek spelling gives {greek!r}"
+        assert _as_tuple(micro) == _as_tuple(greek)
+
+    # --- negative: the micro sign is not a free pass -----------------------
+
+    @pytest.mark.parametrize(
+        "alias", [Current, Torque, Length, Inductance, Voltage, Mass]
+    )
+    @pytest.mark.parametrize("mu", [_MICRO_SIGN, _GREEK_MU], ids=["micro", "greek"])
+    def test_lone_mu_is_rejected(self, alias, mu):
+        M = _probe(alias)
+        assert M(v={"value": 8, "unit": mu}).v is None
+        assert M(v=f"8 {mu}").v is None
+
+    @pytest.mark.parametrize(
+        "alias,unit",
+        [
+            pytest.param(Length, "µA", id="length-uA"),
+            pytest.param(Current, "µm", id="current-um"),
+            pytest.param(Torque, "µH", id="torque-uH"),
+            pytest.param(Inductance, "µNm", id="inductance-uNm"),
+            pytest.param(Voltage, "µV", id="voltage-uV-not-in-family"),
+            pytest.param(Mass, "µg", id="mass-ug-not-in-family"),
+            pytest.param(Length, "µµm", id="length-double-micro"),
+            pytest.param(Length, "µμm", id="length-micro-plus-greek"),
+            pytest.param(Current, "µmA", id="current-micro-milli"),
+        ],
+    )
+    def test_micro_sign_glued_to_foreign_unit_is_rejected(self, alias, unit):
+        M = _probe(alias)
+        assert M(v={"value": 8, "unit": unit}).v is None
+        assert M(v=f"8 {unit}").v is None
+
+    # --- superscripts must survive -----------------------------------------
+
+    @pytest.mark.parametrize(
+        "raw,expected",
+        [
+            pytest.param(
+                {"value": 1.5, "unit": "kg·cm²"}, (1.5, "kg·cm²"), id="dict-canonical"
+            ),
+            pytest.param("1.5 kg·cm²", (1.5, "kg·cm²"), id="string-canonical"),
+            pytest.param(
+                {"value": 1.5, "unit": "g·cm²"}, (0.0015, "kg·cm²"), id="dict-g-cm2"
+            ),
+        ],
+    )
+    def test_inertia_superscript_preserved(self, raw, expected):
+        M = _probe(Inertia)
+        got = M(v=raw).v
+        assert got is not None
+        assert got.unit == "kg·cm²"
+        assert "2" not in got.unit
+        assert got.value == pytest.approx(expected[0])
+
+    @pytest.mark.parametrize(
+        "raw", [{"value": 9.8, "unit": "m/s²"}, "9.8 m/s²"], ids=["dict", "string"]
+    )
+    def test_generic_acceleration_superscript_preserved(self, raw):
+        v = ValueUnit.model_validate(raw)
+        assert v.value == 9.8
+        assert v.unit == "m/s²"

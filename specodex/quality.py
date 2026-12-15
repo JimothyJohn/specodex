@@ -50,6 +50,12 @@ _META_FIELDS = frozenset(
         # Derived from `dimensions` (ProductBase._derive_envelope); scoring
         # it would double-count the envelope.
         "max_dimension",
+        # Refinements of `stroke` on actuators (shortest orderable stroke and
+        # the orderable step). Few catalogs print them; counting them would
+        # double-count the stroke spec and push rows that sat at the gate
+        # under it (9/36 -> 9/38 on LinearActuator).
+        "min_stroke",
+        "stroke_increment",
     }
 )
 

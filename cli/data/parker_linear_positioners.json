@@ -1,0 +1,379 @@
+{
+ "_run_note": "2026-12-13: products-dev holds 116 rows (96 linear_actuator, 20 electric_cylinder) from a local guarded Gemini driver (outputs/linear_vendors_ingest/parker/run_parker.py + hints.py, gitignored): per target one excerpt of `pages` (0-indexed), read 3x; a row survives when two readings agree and its part number matches part_number_pattern; every number must be printed on the excerpt (inch, kgf and lbf equivalents accepted); English units converted to mm / kg / N / N·m / mm/s / m/s². Corrections the driver applies: Gemini attaching 'lbf' to the kgf member of an 'lbs (kgf)' pair is detected from printed 2.2046 ratios and undone (500000ST/PD thrust); hand-checked overrides for 401XR thrust/travel and the 400LXR travels (read by word coordinates). Withheld below the 25% quality gate: 400ST (4), screw-driven Ultra (8), LX80L (4). ET cylinders use min_quality 0.20 (the sheet prints few cylinder fields). Manufacturer is 'Parker Hannifin' to group with the existing Parker drives and motors.",
+ "_comment": "Parker (Daedal / EMN) linear positioners whose PDFs parkermotion.com serves. Dropped: parker-300at: X-Y two-axis tables; parker-404lxr: duplicate of the 400LXR catalog table (SectionA p6); parker-406lxr: duplicate of the 400LXR catalog table (SectionA p6); parker-412lxr: duplicate of the 400LXR catalog table (SectionA p6); parker-dxl: page prints a 35 mm 'Z-axis' travel inconsistent with a linear table. Not reachable: www.parker.com literature and divapps.parker.com return 403 (Akamai bot block) to scripted clients, so the consolidated catalogs (Screw Driven Positioners, Belt Driven Positioners, Linear Servo Motor Driven Positioners, Electric Cylinders) and with them HPLA/HLE, ETH, ETT, XFC, HMR, XLM, mSR, MX80L/S, OSP-E were not ingested; they need a browser download.",
+ "_source": "https://www.parkermotion.com/",
+ "manufacturer": "Parker Hannifin",
+ "targets": [
+  {
+   "slug": "parker-er",
+   "product_type": "linear_actuator",
+   "product_family": "ER",
+   "product_name": "ER Series Electric Rodless Actuators",
+   "url": "https://www.parkermotion.com/actuator/18942ER.pdf",
+   "pages": [
+    4,
+    5,
+    6,
+    7
+   ],
+   "part_number_pattern": "^ER0(32|50|80)([AB]\\d\\d|-BELT)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__3751__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-erv",
+   "product_type": "linear_actuator",
+   "product_family": "ERV",
+   "product_name": "ERV Series Electric Rodless Value Series",
+   "url": "https://www.parkermotion.com/actuator/18942ERV.pdf",
+   "pages": [
+    2,
+    3,
+    4
+   ],
+   "part_number_pattern": "^ERV[58]-(STD|EXT)$",
+   "mechanism": "belt",
+   "source_page": "https://www.parkermotion.com/products/Belt_Driven_Linear_Actuators__5401__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-lcb",
+   "product_type": "linear_actuator",
+   "product_family": "LCB",
+   "product_name": "LCB Series Belt-Driven Rodless Actuators",
+   "url": "https://www.parkermotion.com/actuator/18942LCB.pdf",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^LCB0[46]0$",
+   "mechanism": "belt",
+   "source_page": "https://www.parkermotion.com/products/Belt_Driven_Linear_Actuators__7246__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-et",
+   "product_type": "electric_cylinder",
+   "product_family": "ET",
+   "product_name": "ET Series Electric Cylinders",
+   "url": "https://www.parkermotion.com/actuator/18942ET.pdf",
+   "pages": [
+    3,
+    4,
+    9
+   ],
+   "part_number_pattern": "^ET(032|050|080|100|125)[ABM]\\d\\d$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Electric_Cylinders__7244__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-htr",
+   "product_type": "linear_actuator",
+   "product_family": "HTR",
+   "product_name": "HTR Telescopic Belt Actuator",
+   "url": "https://www.parkermotion.com/manuals/HPLA/HTR_HZR_catalog_engl.pdf",
+   "pages": [
+    4
+   ],
+   "part_number_pattern": "^HTR-T3B0[58]0$",
+   "mechanism": "belt",
+   "source_page": "https://www.parkermotion.com/products/Belt_Driven_Linear_Actuators__7251__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-hzr",
+   "product_type": "linear_actuator",
+   "product_family": "HZR",
+   "product_name": "HZR Z-axis Belt Actuator",
+   "url": "https://www.parkermotion.com/manuals/HPLA/HTR_HZR_catalog_engl.pdf",
+   "pages": [
+    18,
+    19,
+    20
+   ],
+   "part_number_pattern": "^HZR-ZEB(050|080|100)-[PE]$",
+   "mechanism": "belt",
+   "source_page": "https://www.parkermotion.com/products/Belt_Driven_Linear_Actuators__7251__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-402ln",
+   "product_type": "linear_actuator",
+   "product_family": "402LN",
+   "product_name": "402LN Series Low-profile Linear Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/400LN.pdf",
+   "pages": [
+    3
+   ],
+   "part_number_pattern": "^402LN-(LS|BS)-(STD|PREC)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5480__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-406st",
+   "product_type": "linear_actuator",
+   "product_family": "406ST",
+   "product_name": "400ST Square Rail Series (406ST/408ST/412ST/418ST/424ST)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/400ST.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "part_number_pattern": "^4(08|12|18|24)ST$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5481__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-100bt",
+   "product_type": "linear_actuator",
+   "product_family": "100BT",
+   "product_name": "100BT Ball Bearing Series Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/100BT.pdf",
+   "pages": [
+    1
+   ],
+   "part_number_pattern": "^10[56]BT-[PS]$",
+   "mechanism": "lead_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5479__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-800ct",
+   "product_type": "linear_actuator",
+   "product_family": "100CT/800CT",
+   "product_name": "100CT & 800CT Cross Roller Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/100_800CT.pdf",
+   "pages": [
+    1,
+    2
+   ],
+   "part_number_pattern": "^[18]00CT-[PS]$",
+   "mechanism": "lead_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5478__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-500st",
+   "product_type": "linear_actuator",
+   "product_family": "500000ST",
+   "product_name": "500000ST Series Round/Square Rail Tables (ball screw)",
+   "url": "https://www.parkermotion.com/divapps/emn/prior_version_daedal/cat/english/CAT9132_500K.pdf",
+   "pages": [
+    0,
+    1
+   ],
+   "part_number_pattern": "^500000ST$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5482__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-500et",
+   "product_type": "linear_actuator",
+   "product_family": "500000ET",
+   "product_name": "500000ET Series Enclosed Rail Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/prior_version_daedal/cat/english/CAT9132_500K.pdf",
+   "pages": [
+    4,
+    5
+   ],
+   "part_number_pattern": "^500000ET$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5482__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-500pd",
+   "product_type": "linear_actuator",
+   "product_family": "500000PD",
+   "product_name": "500000PD Series Belt-Driven Rail Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/prior_version_daedal/cat/english/CAT9132_500K.pdf",
+   "pages": [
+    8,
+    9
+   ],
+   "part_number_pattern": "^500000PD$",
+   "mechanism": "belt",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5482__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-hd",
+   "product_type": "linear_actuator",
+   "product_family": "HD",
+   "product_name": "HD Series Industrial Linear Positioners (HD085/HD125/HD185)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/HD/HDAddendum.pdf",
+   "pages": [
+    1,
+    3,
+    5
+   ],
+   "part_number_pattern": "^HD(085|125|185)-(STD|IND)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__7097__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-ultra",
+   "product_type": "linear_actuator",
+   "product_family": "Ultra",
+   "product_name": "Ultra Series Linear Motor Stages (U200/U300/U400/U600)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/UltraSeries.pdf",
+   "pages": [
+    5
+   ],
+   "part_number_pattern": "^U(200|300|400|600)-(LS|BS)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Linear_Motor_Positioners__7045__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-blma",
+   "product_type": "linear_actuator",
+   "product_family": "BLMA",
+   "product_name": "BLMA Belt-Driven Linear Motor Module",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/BLMA.pdf",
+   "pages": [
+    1
+   ],
+   "part_number_pattern": "^BLMA-(12|20)-(SER|PAR)-(PA|ST)$",
+   "mechanism": "linear_motor",
+   "source_page": "https://www.parkermotion.com/products/Linear_Motor_Positioners__5473__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-400lxr",
+   "product_type": "linear_actuator",
+   "product_family": "400LXR",
+   "product_name": "400LXR Series Linear Motor Tables (404LXR/406LXR/412LXR)",
+   "url": "https://www.parkermotion.com/divapps/emn/prior_version_daedal/cat/english/SectionA.pdf",
+   "pages": [
+    5,
+    6
+   ],
+   "part_number_pattern": "^4(04|06|12)LXR-(8|12|24)P(-(NC|FA|WC))?$",
+   "mechanism": "linear_motor",
+   "source_page": "https://www.parkermotion.com/products/Linear_Motor_Positioners__5471__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-promech-lp28",
+   "product_type": "linear_actuator",
+   "product_family": "PROmech LP28",
+   "product_name": "PROmech LP28 Miniature Linear Positioners",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/PROmech2.pdf",
+   "pages": [
+    2
+   ],
+   "part_number_pattern": "^LP28-L(1|3|10|25\\.4)-(SB|DB)$",
+   "mechanism": "lead_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__7108__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-promech-ld28",
+   "product_type": "linear_actuator",
+   "product_family": "PROmech LD28",
+   "product_name": "PROmech LD28 Miniature Linear Positioners",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/PROmech2.pdf",
+   "pages": [
+    10
+   ],
+   "part_number_pattern": "^LD28-L(1|3|10|25\\.4)(-(SB|DB))?$",
+   "mechanism": "lead_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__7109__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-lx80l",
+   "product_type": "linear_actuator",
+   "product_family": "LX80L",
+   "product_name": "LX80L Long Travel Miniature Linear Motor Tables",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/LX80L.pdf",
+   "pages": [
+    3
+   ],
+   "part_number_pattern": "^LX80L-(8|16)P-(SR|DR)$",
+   "mechanism": "linear_motor",
+   "source_page": "https://www.parkermotion.com/products/Miniature_Linear_Stages__6936__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-mx45s",
+   "product_type": "linear_actuator",
+   "product_family": "MX45S",
+   "product_name": "MX45S Miniature Positioner",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/MX45S/MX45SManual2.pdf",
+   "pages": [
+    8,
+    12,
+    13
+   ],
+   "part_number_pattern": "^MX45S-(S-D[12]|P-D3)$",
+   "mechanism": "lead_screw",
+   "source_page": "https://www.parkermotion.com/products/Miniature_Linear_Stages__7299__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-401xr-402xr",
+   "product_type": "linear_actuator",
+   "product_family": "401XR/402XR",
+   "product_name": "401XR/402XR Precision Linear Positioners (manual)",
+   "url": "https://www.parkermotion.com/Support/Product_Manuals/401XR_402XR_Manual.pdf",
+   "pages": [
+    11
+   ],
+   "part_number_pattern": "^40[12]XR-[PS]$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5476__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-404xr-406xr",
+   "product_type": "linear_actuator",
+   "product_family": "404XR/406XR",
+   "product_name": "404XR/406XR Precision Linear Positioners (manual)",
+   "url": "https://www.parkermotion.com/Support/Product_Manuals/404XR_406XR_Manual.pdf",
+   "pages": [
+    13
+   ],
+   "part_number_pattern": "^40[46]XR-[PS]$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5477__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-412xr",
+   "product_type": "linear_actuator",
+   "product_family": "412XR",
+   "product_name": "412XR Precision Linear Positioner (manual)",
+   "url": "https://www.parkermotion.com/Support/Product_Manuals/412XR_Manual.pdf",
+   "pages": [
+    10,
+    11
+   ],
+   "part_number_pattern": "^412XR-L(5|10|25|32)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__5477__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-402xe",
+   "product_type": "linear_actuator",
+   "product_family": "402XE",
+   "product_name": "402XE Economy Series Linear Positioner (manual)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/XE/XEManual.pdf",
+   "pages": [
+    19
+   ],
+   "part_number_pattern": "^402XE-L[25]$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__7127__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-403xe",
+   "product_type": "linear_actuator",
+   "product_family": "403XE",
+   "product_name": "403XE Economy Series Linear Positioner (manual)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/XE/XEManual.pdf",
+   "pages": [
+    20
+   ],
+   "part_number_pattern": "^403XE-L(5|10)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__7127__30_32_80_567_29.html"
+  },
+  {
+   "slug": "parker-404xe",
+   "product_type": "linear_actuator",
+   "product_family": "404XE",
+   "product_name": "404XE Economy Series Linear Positioner (manual)",
+   "url": "https://www.parkermotion.com/divapps/emn/pdf/XE/XEManual.pdf",
+   "pages": [
+    21
+   ],
+   "part_number_pattern": "^404XE-L(5|10|20)$",
+   "mechanism": "ball_screw",
+   "source_page": "https://www.parkermotion.com/products/Ball_Screw_and_Lead_Screw_Tables__6410__30_32_80_567_29.html"
+  }
+ ]
+}

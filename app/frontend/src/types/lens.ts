@@ -102,6 +102,8 @@ const LENS_BY_KEY: Record<string, Lens> = {
   payload: 'function',
   reach: 'function',
   stroke: 'function',
+  min_stroke: 'function',
+  stroke_increment: 'function',
   degrees_of_freedom: 'function',
   max_continuous_torque: 'function',
   max_peak_torque: 'function',

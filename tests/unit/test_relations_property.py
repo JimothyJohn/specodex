@@ -46,7 +46,7 @@ can produce.
 from __future__ import annotations
 
 import math
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 
 import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st
@@ -862,6 +862,184 @@ class TestCompatibleActuatorsContract:
             first, min_stroke_mm=min_stroke, min_peak_force_n=min_force
         )
         assert second == first
+
+
+# ---------------------------------------------------------------------------
+# Configurable stroke range (min_stroke .. stroke) — 2026-12-14.
+#
+# Rule: a required stroke N is satisfied when stroke (canonical mm) >= N
+# AND (min_stroke is absent / unusable OR min_stroke (mm) <= N). An
+# unusable min_stroke — non-mm unit, non-finite value — is treated like an
+# absent one; an unusable max stroke still excludes (precision over recall).
+# stroke_increment is informational and never enforced.
+# ---------------------------------------------------------------------------
+
+
+_RANGE_FINITE = st.floats(
+    min_value=-1e6, max_value=1e6, allow_nan=False, allow_infinity=False
+)
+_NON_MM_LENGTH_UNITS = st.sampled_from(["in", "m", "cm", "ft", "µm"])
+# A small shared value pool makes min == N and stroke == N boundary
+# collisions common; the wide float range covers everything else.
+_BOUNDARY_POOL = st.sampled_from([-1.0, 0.0, 0.5, 50.0, 100.0, 450.0, 800.0])
+_RANGE_VALUE = st.one_of(_BOUNDARY_POOL, _RANGE_FINITE)
+
+
+def _length_or_none(draw: st.DrawFn, *, finite_only: bool) -> Optional[ValueUnit]:
+    values = (
+        _RANGE_VALUE
+        if finite_only
+        else st.one_of(_RANGE_VALUE, st.sampled_from([math.nan, math.inf, -math.inf]))
+    )
+    shape = draw(st.sampled_from(["none", "mm", "mm", "other_unit"]))
+    if shape == "none":
+        return None
+    unit = "mm" if shape == "mm" else draw(_NON_MM_LENGTH_UNITS)
+    return ValueUnit(value=draw(values), unit=unit)
+
+
+@st.composite
+def _ranged_actuator_strategy(
+    draw: st.DrawFn, finite_only: bool = True
+) -> Tuple[LinearActuator, Optional[ValueUnit]]:
+    """(actuator, the min_stroke drawn for it).
+
+    The oracle reads the drawn ``min_stroke`` rather than the model
+    attribute, so a model that silently drops the key cannot make the
+    property vacuously true."""
+    stroke = _length_or_none(draw, finite_only=finite_only)
+    min_stroke = _length_or_none(draw, finite_only=finite_only)
+    increment = _length_or_none(draw, finite_only=finite_only)
+    fields: dict = {}
+    # Only pass the new keys when set, so None rows have exactly the
+    # pre-change shape.
+    if min_stroke is not None:
+        fields["min_stroke"] = min_stroke
+    if increment is not None:
+        fields["stroke_increment"] = increment
+    actuator = LinearActuator(
+        product_name="la-range",
+        product_type="linear_actuator",
+        manufacturer="TestVendor",
+        part_number="la-range-pn",
+        compatible_motor_mounts=["NEMA 23"],
+        stroke=stroke,
+        **fields,
+    )
+    return actuator, min_stroke
+
+
+def _usable_mm(v: Optional[ValueUnit]) -> bool:
+    return (
+        v is not None
+        and v.unit == "mm"
+        and v.value is not None
+        and math.isfinite(v.value)
+    )
+
+
+def _oracle_fits(
+    stroke: Optional[ValueUnit], min_stroke: Optional[ValueUnit], n: float
+) -> bool:
+    """The stroke-range rule, written straight from the contract."""
+    if not _usable_mm(stroke):
+        return False
+    if not stroke.value >= n:
+        return False
+    if _usable_mm(min_stroke):
+        return min_stroke.value <= n
+    return True
+
+
+class TestCompatibleActuatorsStrokeRangeContract:
+    @given(
+        rows=st.lists(_ranged_actuator_strategy(), max_size=8),
+        n=_RANGE_VALUE,
+    )
+    @settings(
+        max_examples=300,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large],
+    )
+    def test_membership_iff_stroke_range_rule(
+        self, rows: List[Tuple[LinearActuator, Optional[ValueUnit]]], n: float
+    ) -> None:
+        """For every actuator and every finite N: in the result <=> the rule.
+        Covers both directions: a row the rule keeps must not be dropped,
+        and a row it rejects must not leak through."""
+        db = [a for a, _ in rows]
+        result = compatible_actuators(db, min_stroke_mm=n)
+        result_ids = {id(a) for a in result}
+        for a, drawn_min in rows:
+            expected = _oracle_fits(a.stroke, drawn_min, n)
+            got = id(a) in result_ids
+            assert got == expected, (
+                f"N={n!r} stroke={a.stroke!r} min_stroke={drawn_min!r}: "
+                f"returned={got} expected={expected}"
+            )
+        # Still a filter: order preserved, nothing invented.
+        assert result == [a for a in db if id(a) in result_ids]
+
+    @given(
+        rows=st.lists(_ranged_actuator_strategy(), max_size=6),
+        n=_RANGE_VALUE,
+    )
+    @settings(
+        max_examples=200,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large],
+    )
+    def test_increment_never_changes_the_result(
+        self, rows: List[Tuple[LinearActuator, Optional[ValueUnit]]], n: float
+    ) -> None:
+        db = [a for a, _ in rows]
+        stripped = [a.model_copy(update={"stroke_increment": None}) for a in db]
+        with_inc = [id(a) for a in compatible_actuators(db, min_stroke_mm=n)]
+        without = [id(a) for a in compatible_actuators(stripped, min_stroke_mm=n)]
+        pos_with = [[id(a) for a in db].index(i) for i in with_inc]
+        pos_without = [[id(a) for a in stripped].index(i) for i in without]
+        assert pos_with == pos_without
+
+    @given(
+        rows=st.lists(_ranged_actuator_strategy(finite_only=False), max_size=8),
+        n=st.one_of(
+            st.none(),
+            _RANGE_VALUE,
+            st.sampled_from([math.nan, math.inf, -math.inf]),
+        ),
+    )
+    @settings(
+        max_examples=200,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow, HealthCheck.data_too_large],
+    )
+    def test_total_on_non_finite_values(
+        self,
+        rows: List[Tuple[LinearActuator, Optional[ValueUnit]]],
+        n: Optional[float],
+    ) -> None:
+        """NaN / +-inf in stroke, min_stroke, increment or the floor never
+        raise, and the result is still an order-preserving subset. A NaN
+        min_stroke is unusable, so it never excludes a row whose max
+        stroke clears a finite N."""
+        db = [a for a, _ in rows]
+        result = compatible_actuators(db, min_stroke_mm=n)
+        input_ids = [id(a) for a in db]
+        positions = [input_ids.index(id(a)) for a in result]
+        assert positions == sorted(positions)
+        if n is not None and math.isfinite(n):
+            kept = {id(a) for a in result}
+            for a, ms in rows:
+                if (
+                    _usable_mm(a.stroke)
+                    and a.stroke.value >= n
+                    and ms is not None
+                    and ms.value is not None
+                    and math.isnan(ms.value)
+                ):
+                    assert id(a) in kept, (
+                        f"NaN min_stroke dropped a row: stroke={a.stroke!r} N={n}"
+                    )
 
 
 class TestCompatibleMotorsContract:
