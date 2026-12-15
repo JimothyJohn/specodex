@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Linear actuators and electric cylinders are bought as a series plus order-code choices: stroke, lead, motor or motor adapter, brake, encoder, guide or cover, ca">
+    <meta name="theme-color" content="#3A2C1C">
+    <title>Specodex — ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows</title>
+    <link rel="icon" type="image/svg+xml" href="../logo.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-issue="ACTUATOR_OPTIONS — SHOW ">
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="band">
+        <div class="band-inner">
+            <a class="band-brand" href="../index.html">
+                <svg class="band-mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect width="120" height="120" fill="#E8E2C9"/>
+                    <rect x="14" y="14" width="92" height="92" fill="none" stroke="#1A1A14" stroke-width="3"/>
+                    <rect x="14" y="14" width="92" height="22" fill="#3A2C1C"/>
+                    <rect x="62" y="60" width="40" height="10" fill="#A88A1C"/>
+                    <line x1="14" y1="56" x2="106" y2="56" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="14" y1="74" x2="106" y2="74" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="14" y1="92" x2="106" y2="92" stroke="#1A1A14" stroke-width="2"/>
+                    <line x1="60" y1="36" x2="60" y2="106" stroke="#1A1A14" stroke-width="2"/>
+                </svg>
+                <span class="wordmark">SPECODEX</span>
+            </a>
+            <nav class="band-nav" aria-label="Section">
+                <a href="../index.html">Catalog</a>
+                <a href="../roadmap.html">Roadmap</a>
+                <a href="https://github.com/JimothyJohn/specodex/blob/master/todo/ACTUATOR_OPTIONS.md" rel="noreferrer">Source</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="doc-hero">
+            <div class="hero-tag">▮▮▮ ACTUATOR OPTIONS ▮▮▮</div>
+            <h1 class="hero-title">ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows</h1>
+            <div class="doc-meta">
+                <span class="status-chip status-backlog">BACKLOG</span>
+                <span class="doc-source"><code>todo/ACTUATOR_OPTIONS.md</code></span>
+            </div>
+        </section>
+
+        <article class="doc-body">
+<h1 id="actuator_options-show-actuators-as-configurable-series-not-a-wall-of-variant-rows">ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows</h1>
+<blockquote>
+<p>🔴 needs sign-off — proposal written 2026-12-15 after the stroke-range
+change (#540/#541). Stroke shipped; the open questions at the bottom
+decide the rest.</p>
+</blockquote>
+<h2 id="why">Why</h2>
+<p>Linear actuators and electric cylinders are bought as a <strong>series plus
+order-code choices</strong>: stroke, lead, motor or motor adapter, brake,
+encoder, guide or cover, cable length. Stroke is now a range
+(<code>min_stroke ≤ N ≤ stroke</code>, increment shown but not enforced). The
+other choices still turn into extra rows: every lead × motor
+combination the catalog tabulated is its own product.</p>
+<p>What products-dev holds (2026-12-15): 2,693 actuator/cylinder rows in
+399 <code>(manufacturer, series)</code> groups. 283 of those groups have more than
+one row. In 162 groups the rows differ by lead, and in 45 by rated
+power. IAI is the extreme case: 1,236 rows across 26 series. A user
+filtering for "≥ 300 mm/s, ≥ 20 kg, 600 mm stroke" gets back a dozen
+rows of one series and has to work out that they are the same thing
+with a different screw.</p>
+<h2 id="the-constraint-that-shapes-the-design">The constraint that shapes the design</h2>
+<p><strong>Lead is not an independent option.</strong> Speed, push force, payload and
+often maximum stroke (critical speed) change with lead. "IAI RCS2 —
+leads 3/6/12 mm, speed up to 800 mm/s, payload up to 40 kg" is a false
+promise: the 800 mm/s and the 40 kg come from different leads. So
+lead, and motor wherever it changes force or speed, has to stay a
+<strong>row axis</strong>: one row per orderable spec-bearing variant, as it is
+today.</p>
+<p>Options that <strong>don't</strong> change the spec table (brake, cable length,
+cover, motor-mount orientation, home position) are a different kind.
+They belong on the row as lists, not as more rows.</p>
+<p>So the proposal is <strong>rows stay variants; the UI rolls them up by
+series; spec-neutral options become list fields.</strong></p>
+<h2 id="plan">Plan</h2>
+<h3 id="p1-series-rollup-in-the-products-view-frontend-only-no-schema">P1 — series rollup in the products view (frontend only, no schema)</h3>
+<ul>
+<li>Group rows by <code>(manufacturer, series)</code>. <code>series</code> is set on 2,665 of
+  2,693 rows; the 28 without one are TOYO (5) and Tolomatic (23). Those
+  rows stay ungrouped, or P0 below fills them.</li>
+<li>A collapsed series row shows each spec as the range across its
+  variants (<code>lead 3–12 mm</code>, <code>speed 200–800 mm/s</code>) and the count of
+  variants. Expanding it shows today's rows.</li>
+<li><strong>Filter semantics: a series matches when at least one of its
+  variants matches every active filter.</strong> It does not match when the
+  filters are only met across different variants. This is the
+  lead-coupling rule above, made executable. Expanding the series shows
+  only the variants that matched.</li>
+<li>The stroke filter keeps its range rule per variant (#540).</li>
+<li>Mirror the rule in <code>ColumnHeader</code> (products) and check whether
+  <code>FilterChip</code> (datasheets) needs it; see memory on the two filter
+  UIs.</li>
+<li>Tests: the tester pins the "one variant must satisfy all" rule,
+  including the hostile case where lead A meets speed and lead B meets
+  force, which must <strong>not</strong> match.</li>
+</ul>
+<h3 id="p0-optional-before-p1-fill-series-on-the-28-rows-that-lack-it">P0 (optional, before P1) — fill <code>series</code> on the 28 rows that lack it</h3>
+<p>Derive it from the part-number prefix where the catalog's naming makes
+that unambiguous. Dry-run on dev first. This is small and only matters
+if those rows should roll up.</p>
+<h3 id="p2-spec-neutral-options-as-list-fields">P2 — spec-neutral options as list fields</h3>
+<p>Candidates, each optional on <code>LinearActuator</code> and <code>ElectricCylinder</code>.
+Each one goes in <code>quality._META_FIELDS</code> in the same PR, because a new
+optional field lowers every row's score (#541):</p>
+<ul>
+<li><code>brake_option: Optional[Literal["standard", "optional", "none"]]</code></li>
+<li><code>motor_orientations: Optional[List[Literal["inline", "parallel_left", "parallel_right", "parallel_top", "parallel_bottom"]]]</code></li>
+<li><code>cable_lengths: Optional[List[Length]]</code></li>
+<li><code>encoder_feedback_support</code> already exists as a list on
+  <code>LinearActuator</code> (a single value on <code>ElectricCylinder</code>). Harmonizing
+  that is <a href="SCHEMA_BREAKING_HARMONIZE.md">SCHEMA_BREAKING_HARMONIZE.md</a>'s
+  territory, not this doc's.</li>
+</ul>
+<p>Filter rule: "row offers X". The order-code letters stay out: they are
+per-vendor, and CONFIGURATOR_HARVEST owns order codes.</p>
+<p>Backfill uses the stroke-backfill pattern: two agreeing Gemini reads per
+row, every value checked against the page's text layer, and a
+conditional update of only the new attributes, on dev and then staging.
+The driver is <code>outputs/vendor_ingest/stroke_backfill.py</code>, which is
+gitignored; generalize it into <code>specodex/</code> only if P2 is approved.</p>
+<h3 id="p3-requirements-matching-on-series-build">P3 — requirements matching on series (BUILD)</h3>
+<p><code>compatible_actuators</code> (Python and Express) returns series with the
+matching variants nested under them, using the P1 rule. This feeds
+<a href="BUILD.md">BUILD.md</a>'s requirements-first page. Payload and speed
+requirements could be checked against lead-specific speed/payload
+curves, but those curves are charts, not tables. That is out of scope
+until the rest of this ships.</p>
+<h2 id="not-in-scope">Not in scope</h2>
+<ul>
+<li>Order-code synthesis or parsing: see
+  <a href="CONFIGURATOR_HARVEST.md">CONFIGURATOR_HARVEST.md</a> and the shipped
+  <code>configuratorTemplates.ts</code>.</li>
+<li><code>todo/longterm/CONFIGURATION.md</code> (the configurator-architecture
+  rethink) is related but inert until named. This doc doesn't depend on
+  it.</li>
+<li>Other product types (motors with brake/encoder options, gearheads
+  with ratio lists). If P1's rollup works for actuators it generalizes
+  by <code>series</code>, but that's a separate call.</li>
+</ul>
+<h2 id="open-questions-for-nick">Open questions for Nick</h2>
+<ol>
+<li><strong>Rollup default:</strong> should the products view open collapsed by series
+   (recommended: 2,693 rows become about 400 cards), or keep rows flat
+   with a "group by series" toggle?</li>
+<li><strong>P2 field list:</strong> are brake / motor orientation / cable length the
+   right first three? Or is there an option you filter on in practice
+   (cleanroom, IP variant, guide type) that should come first?</li>
+<li><strong>Is P0 worth doing,</strong> or should the 28 series-less rows stay
+   ungrouped?</li>
+</ol>
+<h2 id="triggers">Triggers</h2>
+<p><code>specodex/models/{linear_actuator,electric_cylinder}.py</code>,
+<code>specodex/relations.py:compatible_actuators</code>,
+<code>app/backend/src/routes/relations.ts</code>, actuator filters in
+<code>app/frontend/src/types/filters.ts</code>. The user asks "series view",
+"group by series", "configurable", "lead options", "variants", "brake
+option".</p>
+        </article>
+    </main>
+
+    <footer>
+        <div class="footer-inner">
+            <a class="footer-link" href="../roadmap.html">← Back to roadmap</a>
+            <span class="footer-rule" aria-hidden="true"></span>
+            <a class="footer-link" href="https://github.com/JimothyJohn/specodex/blob/master/todo/ACTUATOR_OPTIONS.md" rel="noreferrer">Edit on GitHub</a>
+        </div>
+    </footer>
+</body>
+</html>
