@@ -1,0 +1,53 @@
+/* Series rollup rows in the products table (todo/ACTUATOR_OPTIONS.md P1).
+ * The collapsed series row reuses the table-cell classes of a product
+ * row (.product-card-info, .spec-header-item); only the row itself, the
+ * identity cell contents and the expanded-variant indent live here. */
+
+.product-series-row {
+  display: table-row;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: background 0.12s linear;
+}
+
+.product-series-row:hover {
+  background: var(--bg-tertiary);
+}
+
+.product-series-identity {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+}
+
+.product-series-toggle {
+  appearance: none;
+  border: none;
+  background: none;
+  padding: 0;
+  width: 1rem;
+  font: inherit;
+  color: var(--accent-primary);
+  cursor: pointer;
+  flex: none;
+}
+
+.product-series-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-series-count {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: 0.72rem;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+}
+
+/* Variants of an expanded series: indent the part number under the
+ * series name so the nesting reads without a tree widget. */
+.product-series-variant .product-info-part {
+  padding-left: 1.45rem;
+}
