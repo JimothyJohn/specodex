@@ -51,9 +51,8 @@
         <article class="doc-body">
 <h1 id="actuator_options-show-actuators-as-configurable-series-not-a-wall-of-variant-rows">ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows</h1>
 <blockquote>
-<p>🔴 needs sign-off — proposal written 2026-12-15 after the stroke-range
-change (#540/#541). Stroke shipped; the open questions at the bottom
-decide the rest.</p>
+<p>🚧 in progress — P1 (series rollup, opens collapsed by series) in PR
+2026-12-15. P0 and P2 wait on open questions 2 and 3 below.</p>
 </blockquote>
 <h2 id="why">Why</h2>
 <p>Linear actuators and electric cylinders are bought as a <strong>series plus
@@ -149,9 +148,8 @@ until the rest of this ships.</p>
 </ul>
 <h2 id="open-questions-for-nick">Open questions for Nick</h2>
 <ol>
-<li><strong>Rollup default:</strong> should the products view open collapsed by series
-   (recommended: 2,693 rows become about 400 cards), or keep rows flat
-   with a "group by series" toggle?</li>
+<li>~~Rollup default~~ — answer (Nick, 2026-12-15): <strong>open collapsed by
+   series.</strong> No flat toggle; each series expands in place.</li>
 <li><strong>P2 field list:</strong> are brake / motor orientation / cable length the
    right first three? Or is there an option you filter on in practice
    (cleanroom, IP variant, guide type) that should come first?</li>
