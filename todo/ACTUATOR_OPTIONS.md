@@ -1,8 +1,7 @@
 # ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows
 
-> 🔴 needs sign-off — proposal written 2026-12-15 after the stroke-range
-> change (#540/#541). Stroke shipped; the open questions at the bottom
-> decide the rest.
+> 🚧 in progress — P1 (series rollup, opens collapsed by series) in PR
+> 2026-12-15. P0 and P2 wait on open questions 2 and 3 below.
 
 ## Why
 
@@ -54,9 +53,9 @@ series; spec-neutral options become list fields.**
   lead-coupling rule above, made executable. Expanding the series shows
   only the variants that matched.
 - The stroke filter keeps its range rule per variant (#540).
-- Mirror the rule in `ColumnHeader` (products) and check whether
-  `FilterChip` (datasheets) needs it; see memory on the two filter
-  UIs.
+- `ColumnHeader` and `FilterChip` need no change. The rule falls out of
+  filtering rows before grouping. Header histograms and the toolbar's
+  "N / M matching" still count rows.
 - Tests: the tester pins the "one variant must satisfy all" rule,
   including the hostile case where lead A meets speed and lead B meets
   force, which must **not** match.
@@ -113,9 +112,8 @@ until the rest of this ships.
 
 ## Open questions for Nick
 
-1. **Rollup default:** should the products view open collapsed by series
-   (recommended: 2,693 rows become about 400 cards), or keep rows flat
-   with a "group by series" toggle?
+1. **Rollup default — answered (Nick, 2026-12-15): open collapsed by
+   series.** There's no flat toggle; each series expands in place.
 2. **P2 field list:** are brake / motor orientation / cable length the
    right first three? Or is there an option you filter on in practice
    (cleanroom, IP variant, guide type) that should come first?
