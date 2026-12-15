@@ -551,3 +551,144 @@ class TestDefaultThreshold:
         passed, rejected = filter_products([product], min_quality=DEFAULT_MIN_QUALITY)
         assert len(rejected) == 1
         assert len(passed) == 0
+
+
+# ---------------------------------------------------------------------------
+# 10. Stroke-range refinements never move the score
+# ---------------------------------------------------------------------------
+#
+# `min_stroke` and `stroke_increment` (PR #540) refine `stroke`; few
+# catalogs print them and pre-#540 rows never carry them. Contract: for
+# LinearActuator and ElectricCylinder, setting or unsetting either one never
+# changes score_product's (score, filled, total), and filter_products
+# buckets a batch identically with or without them.
+
+_STROKE_SEEDS: dict[type, dict[str, Any]] = {
+    LinearActuator: {
+        "part_number": "LA-1",
+        "series": "S1",
+        "stroke": "500;mm",
+        "max_work_load": "10;kg",
+        "max_push_force": "100;N",
+        "holding_force": "50;N",
+        "dynamic_load_rating": "1000;N",
+        "static_load_rating": "2000;N",
+        "max_linear_speed": "500;mm/s",
+        "positioning_repeatability": "0.01;mm",
+        "backlash": "0.05;mm",
+        "lead_screw_pitch": "10;mm",
+        "screw_diameter": "12;mm",
+        "rated_current": "2;A",
+        "rated_power": "200;W",
+        "weight": "1;kg",
+        "ip_rating": 54,
+    },
+    ElectricCylinder: {
+        "part_number": "EC-1",
+        "series": "S1",
+        "stroke": "500;mm",
+        "max_push_force": "1000;N",
+        "max_pull_force": "900;N",
+        "continuous_force": "500;N",
+        "max_linear_speed": "300;mm/s",
+        "positioning_repeatability": "0.02;mm",
+        "rated_current": "3;A",
+        "peak_current": "6;A",
+        "rated_power": "400;W",
+        "lead_screw_pitch": "5;mm",
+        "backlash": "0.1;mm",
+        "max_radial_load": "100;N",
+        "max_axial_load": "2000;N",
+        "weight": "2;kg",
+        "ip_rating": 65,
+    },
+}
+
+# Anything the LLM might emit for a Length: well-formed strings and dicts
+# in several units, placeholders, garbage, non-positive numbers, non-finite
+# floats. Some coerce to a value, some to None — the contract holds either
+# way.
+_length_value = st.one_of(
+    st.builds(
+        lambda v, u: f"{v};{u}",
+        st.floats(min_value=0.001, max_value=1e5, allow_nan=False),
+        st.sampled_from(["mm", "m", "cm", "in", "µm"]),
+    ),
+    st.builds(
+        lambda v, u: {"value": v, "unit": u},
+        st.floats(min_value=0.001, max_value=1e5, allow_nan=False),
+        st.sampled_from(["mm", "in"]),
+    ),
+    _placeholder_string(),
+    st.text(max_size=12),
+    st.sampled_from(
+        [0, -5, float("nan"), float("inf"), "0;mm", "-10;mm", "1e400;mm", "5;kg"]
+    ),
+)
+
+
+@st.composite
+def _stroke_row_kwargs(draw: st.DrawFn) -> tuple[type, dict[str, Any], dict[str, Any]]:
+    """(cls, base kwargs, refinement kwargs) for a random LA / EC row."""
+    cls = draw(st.sampled_from([LinearActuator, ElectricCylinder]))
+    seed = _STROKE_SEEDS[cls]
+    chosen = draw(st.sets(st.sampled_from(sorted(seed))))
+    base: dict[str, Any] = {
+        "product_name": "Test",
+        "manufacturer": MFG,
+        "product_type": _product_type_for(cls),
+        **{k: seed[k] for k in chosen},
+    }
+    refinements: dict[str, Any] = {}
+    for name in ("min_stroke", "stroke_increment"):
+        if draw(st.booleans()):
+            refinements[name] = draw(_length_value)
+    return cls, base, refinements
+
+
+@pytest.mark.unit
+class TestStrokeRefinementsInvariant:
+    @given(case=_stroke_row_kwargs())
+    @settings(max_examples=200, suppress_health_check=[HealthCheck.too_slow])
+    def test_refinements_never_change_score(
+        self, case: tuple[type, dict[str, Any], dict[str, Any]]
+    ) -> None:
+        cls, base, refinements = case
+        # Construction must not raise for any of these: the coercers map
+        # unusable lengths to None.
+        refined = cls(**base, **refinements)
+        bare = cls(**base)
+        assert score_product(refined)[:3] == score_product(bare)[:3], (
+            f"{cls.__name__} refinements={refinements!r}: "
+            f"bare={score_product(bare)[:3]} refined={score_product(refined)[:3]}"
+        )
+
+    @given(
+        cases=st.lists(_stroke_row_kwargs(), min_size=1, max_size=6),
+        threshold=st.floats(
+            min_value=0.0, max_value=1.0, allow_nan=False, allow_infinity=False
+        ),
+    )
+    @settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow])
+    def test_filter_buckets_identical_with_or_without_refinements(
+        self,
+        cases: list[tuple[type, dict[str, Any], dict[str, Any]]],
+        threshold: float,
+    ) -> None:
+        bare_rows: list[ProductBase] = []
+        refined_rows: list[ProductBase] = []
+        for cls, base, refinements in cases:
+            bare_rows.append(cls(**base))
+            refined_rows.append(cls(**base, **refinements))
+        bare_passed, _ = filter_products(bare_rows, min_quality=threshold)
+        refined_passed, _ = filter_products(refined_rows, min_quality=threshold)
+        bare_idx = [
+            i for i, r in enumerate(bare_rows) if any(r is p for p in bare_passed)
+        ]
+        refined_idx = [
+            i for i, r in enumerate(refined_rows) if any(r is p for p in refined_passed)
+        ]
+        assert refined_idx == bare_idx, (
+            f"threshold={threshold}: passed indices bare={bare_idx} "
+            f"refined={refined_idx}"
+        )
