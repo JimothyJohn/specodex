@@ -28,6 +28,9 @@ from specodex.admin.envelope_migration import _from_dynamo, to_dynamo
 from specodex.config import SCHEMA_CHOICES
 
 DEFAULT_TYPES: Tuple[str, ...] = ("linear_actuator", "electric_cylinder")
+# The envelope attributes have their own migration (admin normalize-envelope,
+# envelope_migration.py) and their own stored shape; never plan them here.
+_ENVELOPE_ATTRS = frozenset({"dimensions", "weight", "max_dimension"})
 
 
 @lru_cache(maxsize=None)
@@ -68,6 +71,8 @@ def plan_unit_update(item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
     to_set: Dict[str, Any] = {}
     to_remove: List[str] = []
     for name, stored in item.items():
+        if name in _ENVELOPE_ATTRS:
+            continue
         if not isinstance(stored, dict) or "unit" not in stored:
             continue
         adapter = _field_adapter(product_type, name)
