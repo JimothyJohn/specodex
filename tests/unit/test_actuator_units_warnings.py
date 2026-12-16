@@ -12,6 +12,7 @@ autouse fixture, which would hide exactly what this file asserts.
 from __future__ import annotations
 
 import logging
+import re
 
 import pytest
 
@@ -22,13 +23,13 @@ LOGGER = "specodex.models.common"
 
 DROPPED = [
     # (model, field, raw value whose unit is wrong for the field, unit)
-    (LinearActuator, "stroke", {"value": 5, "unit": "kgf"}, "kgf"),
+    (LinearActuator, "stroke", {"value": 5, "unit": "N"}, "N"),
     (ElectricCylinder, "backlash", {"value": 3, "unit": "arcmin"}, "arcmin"),
     (LinearActuator, "max_linear_speed", {"value": 3000, "unit": "rpm"}, "rpm"),
-    (ElectricCylinder, "max_linear_speed", {"value": 3000, "unit": "RPM"}, "RPM"),
+    (ElectricCylinder, "max_linear_speed", {"value": 3000, "unit": "RPM"}, "rpm"),
     (LinearActuator, "lead_screw_pitch", {"value": 5, "unit": "rpm"}, "rpm"),
     (ElectricCylinder, "lead_screw_pitch", {"value": 5, "unit": "Nm"}, "Nm"),
-    (LinearActuator, "max_acceleration", {"value": 3, "unit": "kN"}, "kN"),
+    (LinearActuator, "max_acceleration", {"value": 3, "unit": "Nm"}, "Nm"),
     (ElectricCylinder, "noise_level", {"value": 60, "unit": "Nm"}, "Nm"),
     (
         LinearActuator,
@@ -79,7 +80,10 @@ class TestDroppedUnitIsLogged:
         assert getattr(m, field) is None, "precondition: value is dropped"
         warned = _warnings(caplog)
         assert warned, f"no WARNING on {LOGGER} when {field} dropped {raw!r}"
-        assert any(unit in r.getMessage() for r in warned), [
+        # Unit spelling is compared case-insensitively: the shared unit
+        # normaliser lower-cases RPM before the field sees it.
+        token = re.compile(rf"(?<!\w){re.escape(unit)}(?!\w)", re.IGNORECASE)
+        assert any(token.search(r.getMessage()) for r in warned), [
             r.getMessage() for r in warned
         ]
 
