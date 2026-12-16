@@ -9,14 +9,18 @@ from specodex.models.common import (
     Force,
     Inertia,
     IpRating,
-    Length,
     Mass,
     MotorMountPattern,
     Power,
     TemperatureRange,
     Torque,
     VoltageRange,
-    LenientValueUnit,
+    LengthMM,
+    LengthMMOrOther,
+    LinearAcceleration,
+    LinearSpeed,
+    RelativeHumidity,
+    ScrewLead,
 )
 from specodex.models.encoder import EncoderFeedback
 from specodex.models.product import ProductBase
@@ -45,13 +49,13 @@ class LinearActuator(ProductBase):
     series: Optional[str] = None
 
     # --- Linear motion specs ---
-    stroke: Length = Field(None, description="Maximum linear travel (e.g., in mm)")
-    min_stroke: Length = Field(
+    stroke: LengthMM = Field(None, description="Maximum linear travel (e.g., in mm)")
+    min_stroke: LengthMM = Field(
         None,
         description="Shortest orderable stroke of the series (e.g., in mm); the stroke "
         "is configurable anywhere from min_stroke to stroke",
     )
-    stroke_increment: Length = Field(
+    stroke_increment: LengthMM = Field(
         None,
         description="Step between orderable strokes (e.g., 50 mm), when the vendor "
         "prints one",
@@ -74,17 +78,17 @@ class LinearActuator(ProductBase):
         None,
         description="Static load rating for bearing capacity (e.g., in N)",
     )
-    # mm/s and mm/s^2 are compound — keep generic.
-    max_linear_speed: LenientValueUnit = Field(
+    # Canonical mm/s and m/s² (G, m/s2, in/s … convert; other units drop).
+    max_linear_speed: LinearSpeed = Field(
         None, description="Maximum linear speed (e.g., in mm/s)"
     )
-    max_acceleration: LenientValueUnit = Field(
-        None, description="Maximum linear acceleration (e.g., in mm/s²)"
+    max_acceleration: LinearAcceleration = Field(
+        None, description="Maximum linear acceleration (e.g., in m/s² or G)"
     )
-    positioning_repeatability: Length = Field(
+    positioning_repeatability: LengthMM = Field(
         None, description="Repeatability of positioning (e.g., in mm)"
     )
-    backlash: LenientValueUnit = Field(
+    backlash: LengthMMOrOther = Field(
         None, description="Mechanical backlash (e.g., in mm or arcmin)"
     )
 
@@ -92,11 +96,11 @@ class LinearActuator(ProductBase):
     actuation_mechanism: Optional[
         Literal["ball_screw", "lead_screw", "belt", "linear_motor"]
     ] = Field(None, description="Primary drive mechanism for linear motion.")
-    # mm/rev is compound — keep generic.
-    lead_screw_pitch: LenientValueUnit = Field(
+    # Canonical mm per revolution (mm/rev, in, in/rev convert).
+    lead_screw_pitch: ScrewLead = Field(
         None, description="Lead screw pitch (e.g., in mm/rev)"
     )
-    screw_diameter: Length = Field(
+    screw_diameter: LengthMM = Field(
         None, description="Nominal diameter of the lead screw (e.g., in mm)"
     )
     static_allowable_moment_pitching: Torque = Field(
@@ -156,8 +160,8 @@ class LinearActuator(ProductBase):
     operating_temp: TemperatureRange = Field(
         None, description="Operating temperature range"
     )
-    # %RH is its own family — keep generic.
-    operating_humidity_range: LenientValueUnit = Field(
+    # Kept only in % / %RH.
+    operating_humidity_range: RelativeHumidity = Field(
         None, description="Operating humidity range (e.g., in %RH)"
     )
     cleanroom_class: Optional[str] = Field(

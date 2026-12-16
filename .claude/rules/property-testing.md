@@ -65,6 +65,8 @@ The global `~/.claude/rules/testing.md` checklist and the one-line rules in `CLA
 | `cli/query.py:extract_numeric` + `parse_where` + `parse_sort` + `apply_where` + `sort_products` + `text_score` (CLI query surface — the local twin of the MCP `where`/`sort` validation) | `test_query_property.py` | `test_query_cli.py` |
 | `specodex/mcp/api.py` argument validators (ids, types, where/sort clauses, limits, cursors) | `test_mcp_api_property.py` | `test_mcp_server.py` |
 | `ProductBase.dimensions` / `weight` / `max_dimension` envelope coercers (`specodex/models/product.py`) | `test_envelope_property.py` | `test_envelope.py`, `test_envelope_migration.py` |
+| `LinearActuator` / `ElectricCylinder` canonical-unit fields (length/lead → mm, speed → mm/s, acceleration → m/s², noise/humidity/service-life unit whitelists) | `test_actuator_units_property.py` | `test_actuator_units.py` |
+| `specodex/admin/unit_migration.py:plan_unit_update` (raw DynamoDB row → canonical-unit SET/REMOVE plan) | `test_unit_migration_property.py` | `test_unit_migration.py` |
 | `specodex/envelope/match.py` (`match_rows`, `select_envelope_pages`, `designator_on_page`, `agreed_dims`, `value_in_line`, `numbers_in`) — LLM designators and values vs DB rows and the PDF text layer | `test_envelope_match_property.py` | `test_envelope_match.py`, `test_envelope_extract.py`, `test_envelope_extract_cli.py` |
 
 When a new untrusted-bytes surface lands, add its row here; don't leave the map stale for long.

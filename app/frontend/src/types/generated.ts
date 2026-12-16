@@ -1415,7 +1415,7 @@ export interface LinearActuator {
    */
   max_linear_speed?: ValueUnit | null;
   /**
-   * Maximum linear acceleration (e.g., in mm/s²)
+   * Maximum linear acceleration (e.g., in m/s² or G)
    */
   max_acceleration?: ValueUnit | null;
   /**

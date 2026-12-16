@@ -25,6 +25,11 @@ Subcommands:
     audit-specs [--table ...] [-o out.jsonl]
             Read-only: motor rows whose rated power disagrees with torque x
             speed (unit slips) or whose stored unit is not canonical.
+
+    normalize-units --stage dev|staging [--type linear_actuator ...] [--apply]
+            Re-validate stored unit-bearing attributes through each model
+            field's type: converts to the field's canonical unit, removes
+            values of the wrong quantity. Conditional per-row updates.
 """
 
 from __future__ import annotations
@@ -351,6 +356,36 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--json", action="store_true", help="Emit JSON instead of a summary")
 
+    # normalize-units (field-scoped canonical units, 2026-12-15)
+    p = sub.add_parser(
+        "normalize-units",
+        help="Re-validate every stored unit field through its model type: "
+        "converts to the field's canonical unit (stroke mm, speed mm/s, "
+        "acceleration m/s², torque Nm, °C …) and removes wrong-quantity values",
+    )
+    p.add_argument(
+        "--stage",
+        required=True,
+        # Never prod: prod gets canonical rows via `admin promote`.
+        choices=[s for s in STAGES if s != "prod"],
+    )
+    p.add_argument(
+        "--type",
+        dest="types",
+        action="append",
+        # Only the types whose rows have been dry-run and reviewed. Widening
+        # this re-validates every unit field of another model, and anything
+        # today's unit families reject would be REMOVEd.
+        choices=["linear_actuator", "electric_cylinder"],
+        help="Product type to migrate (repeatable; default both)",
+    )
+    p.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually update DynamoDB (default: dry run)",
+    )
+    p.add_argument("--json", action="store_true", help="Emit JSON instead of a summary")
+
     return parser
 
 
@@ -426,6 +461,39 @@ def cmd_normalize_envelope(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_normalize_units(args: argparse.Namespace) -> int:
+    from specodex.admin.unit_migration import DEFAULT_TYPES, migrate_units
+
+    client = make_client(args.stage)
+    types = tuple(args.types) if args.types else DEFAULT_TYPES
+    result = migrate_units(client.table, product_types=types, apply=args.apply)
+    if args.json:
+        print(json.dumps(result.to_dict(), indent=2, default=str))
+        return 0
+    print(
+        f"unit normalisation — stage={args.stage} types={','.join(types)} "
+        f"apply={args.apply}"
+    )
+    print(f"  scanned:            {result.scanned}")
+    print(f"  already canonical:  {result.already_canonical}")
+    print(f"  planned updates:    {result.planned}")
+    for attr, n in sorted(result.converted.items()):
+        print(f"    converted {attr}: {n}")
+    for attr, n in sorted(result.dropped.items()):
+        print(f"    dropped   {attr}: {n} (wrong quantity)")
+    if args.apply:
+        print(f"  written:            {result.written}")
+        print(f"  skipped (concurrent edit): {result.conflicts}")
+    for s in result.samples[:5]:
+        print(
+            f"\n  {s['SK']} ({s['manufacturer']})\n    before: {s['before']}"
+            f"\n    set:    {s['set']}\n    remove: {s['remove']}"
+        )
+    if not args.apply and result.planned:
+        print("\n(dry run — re-run with --apply to write)")
+    return 0
+
+
 def main(argv: Optional[list[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -440,6 +508,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         "audit-specs": cmd_audit_specs,
         "backfill-motor-mounts": cmd_backfill_motor_mounts,
         "normalize-envelope": cmd_normalize_envelope,
+        "normalize-units": cmd_normalize_units,
     }
     return dispatch[args.command](args)
 
