@@ -53,8 +53,10 @@
 <blockquote>
 <p>🔴 needs sign-off — P1 shipped 2026-12-15 (#544, on staging): linear
 actuators and electric cylinders open collapsed by series. P0 unit
-normalization shipped 2026-12-15 (this PR; applied to dev and staging).
-P2 is now environment fields first and waits on open question 4.</p>
+normalization shipped 2026-12-15 (#547–#549, applied to dev and staging
+data, code on staging via #550).
+P2 scoped by Nick to IP only: <code>ip_rating</code> backfill applied to dev and
+staging 2026-12-15 (502 rows). Cleanroom, washdown and ATEX deferred.</p>
 </blockquote>
 <h2 id="why">Why</h2>
 <p>Linear actuators and electric cylinders are bought as a <strong>series plus
@@ -128,7 +130,10 @@ series; spec-neutral options become list fields.</strong></p>
   Applied: dev 473 rows, staging 483, 0 conflicts; a re-run plans 0.
   Left over: Tolomatic 22/25 cylinder strokes were extracted as <code>39.4 in</code>
   (the catalog's rounded imperial column), which converts to 1000.76 mm
-  beside sibling rows at <code>1000 mm</code>, so those series still show "varies".
+  beside sibling rows at <code>1000 mm</code>, so those series show a near-duplicate
+  range (<code>1000–1000.76</code>). On staging after the promotion (#550), no
+  actuator or cylinder series row shows "varies"; Tolomatic IMA reads
+  <code>76.2–450</code> mm.
   Tolomatic cylinder rows also look column-misaligned at extraction (the
   dropped noise/service-life values were torques and masses; IMA "speed"
   was motor rpm; IMA22–55 lead 0.1 mm). Worth a re-extract of those
@@ -149,7 +154,30 @@ against the environment." Two directions:</p>
   value <code>"N"</code>. IAI's <code>*CR</code> series (<code>RCP4CR</code>, <code>RCP5CR</code>, <code>RCP6CR</code>, <code>RCS3CR</code>,
   <code>RCS3PCR</code>, <code>RCS4CR</code>: 106 actuator rows) carry nothing.</li>
 </ul>
-<p>Proposal:</p>
+<p><strong>IP backfill — done 2026-12-15 (Nick: "just IP for now").</strong> 502 rows on
+dev and staging (342 from the model's own spec page, 160 from a
+series-wide statement). By vendor: IAI 290, Festo 102, Thomson 91,
+Parker 19; LinTech and TOYO 0. Rules, all required:</p>
+<ul>
+<li>only pages whose text layer prints an IP code are read; a row reads the
+  IP pages that name its own model code as a whole token (<code>RCP6-RA4C</code> does
+  not match <code>RCP6W-RA4C</code>);</li>
+<li>two Gemini reads agree, the code is printed on the page, the quoted
+  snippet is on the page;</li>
+<li>the code is on a page naming the row's model, or — only for series the
+  catalog never breaks out per model (Festo/Parker technical-data tables)
+  — on a page naming the series and no sibling series or specific model;</li>
+<li>several codes (static/dynamic, with/without a seal) → the lowest.</li>
+</ul>
+<p>A blind audit of 40 stratified rows read straight from the PDFs agreed on
+38. Festo ESBF (the IP65 belongs to the <code>-S1</code> food-zone variant; standard
+is IP40) and LinTech 610 (IP30 is both "option" and "standard feature")
+are excluded. Most remaining gaps are honest: standard IAI and TOYO
+models print no IP code. Driver: <code>outputs/ip_backfill/ip_backfill.py</code>
+(gitignored). Its re-run on a filled table plans 0.</p>
+<p>IP Rating is reachable from "+ Add Spec" on both types; it is not a
+default column (coverage ~15–23%).</p>
+<p>Deferred until Nick names them again:</p>
 <ol>
 <li><code>cleanroom_iso_class: Optional[int]</code> (ISO 14644-1, 1–9; lower is
    cleaner) on both models, converted from what the vendor prints:
@@ -209,11 +237,9 @@ until the rest of this ships.</p>
    both protection of the environment (cleanroom) and against it (IP).</li>
 <li><strong>P0 — answered (Nick, 2026-12-15): normalize units.</strong> Shipped. Filling
    missing series and splitting coarse IAI series stay open.</li>
-<li><strong>P2 environment shape:</strong> is the proposal above right — a numeric
-   <code>cleanroom_iso_class</code> plus an <code>ip_rating</code> backfill? And does "against
-   the environment" stop at IP, or also cover washdown / food-grade
-   (stainless, H1 grease) and explosion-proof (ATEX)? Those would be
-   booleans or a list field like <code>environment_ratings</code>.</li>
+<li><strong>P2 environment shape — answered (Nick, 2026-12-15): "just IP for
+   now".</strong> IP backfill done; <code>cleanroom_iso_class</code>, washdown / food-grade
+   and ATEX wait.</li>
 </ol>
 <h2 id="triggers">Triggers</h2>
 <p><code>specodex/models/{linear_actuator,electric_cylinder}.py</code>,
