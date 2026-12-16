@@ -2,7 +2,8 @@
 
 > 🔴 needs sign-off — P1 shipped 2026-12-15 (#544, on staging): linear
 > actuators and electric cylinders open collapsed by series. P0 unit
-> normalization shipped 2026-12-15 (this PR; applied to dev and staging).
+> normalization shipped 2026-12-15 (#547–#549, applied to dev and staging
+> data, code on staging via #550).
 > P2 is now environment fields first and waits on open question 4.
 
 ## Why
@@ -85,7 +86,10 @@ series; spec-neutral options become list fields.**
   Applied: dev 473 rows, staging 483, 0 conflicts; a re-run plans 0.
   Left over: Tolomatic 22/25 cylinder strokes were extracted as `39.4 in`
   (the catalog's rounded imperial column), which converts to 1000.76 mm
-  beside sibling rows at `1000 mm`, so those series still show "varies".
+  beside sibling rows at `1000 mm`, so those series show a near-duplicate
+  range (`1000–1000.76`). On staging after the promotion (#550), no
+  actuator or cylinder series row shows "varies"; Tolomatic IMA reads
+  `76.2–450` mm.
   Tolomatic cylinder rows also look column-misaligned at extraction (the
   dropped noise/service-life values were torques and masses; IMA "speed"
   was motor rpm; IMA22–55 lead 0.1 mm). Worth a re-extract of those
