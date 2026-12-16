@@ -192,6 +192,69 @@ def _round_converted(value: float) -> float:
     return round(value, precision)
 
 
+# --- Field-scoped conversions ---------------------------------------------
+#
+# Applied only by model fields that opt in (common.py's converting aliases),
+# never by normalize_unit_value: "m" is idiomatic for a cable length and "g"
+# is grams in a weight field, but on an actuator's stroke or acceleration
+# there is one sensible canonical unit and every spelling maps onto it.
+# Each table: alias → multiplier to the canonical unit (itself included).
+LENGTH_TO_MM: dict[str, float] = {
+    "mm": 1.0,
+    "m": 1000.0,
+    "cm": 10.0,
+    "in": 25.4,
+    "inch": 25.4,
+    "ft": 304.8,
+    "μm": 1e-3,
+    "um": 1e-3,
+}
+SCREW_LEAD_TO_MM: dict[str, float] = {
+    "mm": 1.0,
+    "mm/rev": 1.0,
+    "in": 25.4,
+    "in/rev": 25.4,
+}
+LINEAR_SPEED_TO_MM_S: dict[str, float] = {
+    "mm/s": 1.0,
+    "mm/sec": 1.0,
+    "cm/s": 10.0,
+    "m/s": 1000.0,
+    "m/sec": 1000.0,
+    "m/min": 1000.0 / 60.0,
+    "in/s": 25.4,
+    "in/sec": 25.4,
+    "ips": 25.4,
+}
+LINEAR_ACCEL_TO_M_S2: dict[str, float] = {
+    "m/s²": 1.0,
+    "m/s2": 1.0,
+    "m/s^2": 1.0,
+    "mm/s²": 1e-3,
+    "mm/s2": 1e-3,
+    "mm/s^2": 1e-3,
+    # Standard gravity; "g" is gravity here, not grams — field-scoped.
+    "G": 9.80665,
+    "g": 9.80665,
+}
+
+
+def convert_field_unit(
+    value: float, unit: str, table: dict[str, float], canonical: str
+) -> tuple[float, str] | None:
+    """Convert ``value`` in ``unit`` to ``canonical`` via ``table``.
+
+    Returns None when ``unit`` isn't in the table, so the caller can drop
+    a value of the wrong quantity (a linear speed printed in rpm).
+    """
+    multiplier = table.get(unit.strip())
+    if multiplier is None:
+        return None
+    if multiplier == 1.0:
+        return value, canonical
+    return _round_converted(value * multiplier), canonical
+
+
 def normalize_unit_value(value: float, unit: str) -> tuple[float, str]:
     """Normalize a numeric value + unit pair to canonical form.
 

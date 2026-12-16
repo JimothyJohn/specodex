@@ -8,12 +8,15 @@ from specodex.models.common import (
     Current,
     Force,
     IpRating,
-    Length,
     MotorMountPattern,
     Power,
     TemperatureRange,
     VoltageRange,
-    LenientValueUnit,
+    LengthMM,
+    LinearSpeed,
+    NoiseLevel,
+    ScrewLead,
+    ServiceLife,
 )
 from specodex.models.encoder import EncoderFeedback
 from specodex.models.product import ProductBase
@@ -40,13 +43,13 @@ class ElectricCylinder(ProductBase):
     series: Optional[str] = None
 
     # --- Linear output specs ---
-    stroke: Length = Field(None, description="Maximum linear travel (e.g., in mm)")
-    min_stroke: Length = Field(
+    stroke: LengthMM = Field(None, description="Maximum linear travel (e.g., in mm)")
+    min_stroke: LengthMM = Field(
         None,
         description="Shortest orderable stroke of the series (e.g., in mm); the stroke "
         "is configurable anywhere from min_stroke to stroke",
     )
-    stroke_increment: Length = Field(
+    stroke_increment: LengthMM = Field(
         None,
         description="Step between orderable strokes (e.g., 50 mm), when the vendor "
         "prints one",
@@ -60,11 +63,11 @@ class ElectricCylinder(ProductBase):
     continuous_force: Force = Field(
         None, description="Continuous rated force (e.g., in N)"
     )
-    # mm/s is compound (length/time) — keep generic.
-    max_linear_speed: LenientValueUnit = Field(
+    # Canonical mm/s (mm/sec, m/s, in/s … convert; rpm drops) — common.LinearSpeed.
+    max_linear_speed: LinearSpeed = Field(
         None, description="Maximum linear speed unloaded (e.g., in mm/s)"
     )
-    positioning_repeatability: Length = Field(
+    positioning_repeatability: LengthMM = Field(
         None, description="Repeatability of positioning (e.g., in mm)"
     )
 
@@ -88,11 +91,11 @@ class ElectricCylinder(ProductBase):
     )
 
     # --- Mechanical ---
-    # mm/rev is compound — keep generic.
-    lead_screw_pitch: LenientValueUnit = Field(
+    # Canonical mm per revolution (mm/rev, in, in/rev convert).
+    lead_screw_pitch: ScrewLead = Field(
         None, description="Lead screw pitch (e.g., in mm/rev)"
     )
-    backlash: Length = Field(None, description="Mechanical backlash (e.g., in mm)")
+    backlash: LengthMM = Field(None, description="Mechanical backlash (e.g., in mm)")
     max_radial_load: Force = Field(
         None, description="Maximum radial load on output shaft (e.g., in N)"
     )
@@ -115,10 +118,8 @@ class ElectricCylinder(ProductBase):
     operating_temp: TemperatureRange = Field(
         None, description="Operating temperature range"
     )
-    # Time family not introduced — hours/cycles stay generic.
-    service_life: LenientValueUnit = Field(
+    # Hours/cycles/km stay as published; a mass/force/torque unit drops.
+    service_life: ServiceLife = Field(
         None, description="Expected service life (e.g., in hours or cycles)"
     )
-    noise_level: LenientValueUnit = Field(
-        None, description="Noise level (e.g., in dBA)"
-    )
+    noise_level: NoiseLevel = Field(None, description="Noise level (e.g., in dBA)")

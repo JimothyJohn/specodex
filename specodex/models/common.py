@@ -18,11 +18,19 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Annotated, Any, List, Literal, Optional
+from typing import Annotated, Any, Callable, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, model_validator
 
-from specodex.units import INERTIA_UNIT_STRINGS, normalize_unit_value
+from specodex.units import (
+    INERTIA_UNIT_STRINGS,
+    LENGTH_TO_MM,
+    LINEAR_ACCEL_TO_M_S2,
+    LINEAR_SPEED_TO_MM_S,
+    SCREW_LEAD_TO_MM,
+    convert_field_unit,
+    normalize_unit_value,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -771,6 +779,51 @@ LenientMinMaxUnit = Annotated[
 ]
 
 
+# --- Converting / filtered generic types --------------------------------------
+#
+# Field-scoped canonicalisation for specs where every spelling has one
+# sensible canonical unit in context (an actuator's stroke is mm, its speed
+# mm/s). The tables live in units.py; the global normalize_unit_value never
+# applies them. Same failure philosophy as above: a value of the wrong
+# quantity degrades the field to None, never raises.
+
+
+def _converting_value_unit(
+    name: str, canonical: str, table: dict[str, float], *, keep_unknown: bool = False
+):
+    """A ValueUnit field that converts every alias in ``table`` to ``canonical``.
+
+    A unit outside the table drops the value (wrong quantity), or passes
+    through unchanged when ``keep_unknown`` (backlash: mm or arcmin).
+    """
+
+    def _coerce(v: Any) -> Any:
+        v = _lenient_value_unit_coerce(v)
+        if v is None:
+            return None
+        converted = convert_field_unit(v.value, v.unit, table, canonical)
+        if converted is None:
+            return v if keep_unknown else None
+        return ValueUnit(value=converted[0], unit=converted[1])
+
+    marker = ValueUnitMarker(
+        family=None if keep_unknown else UnitFamily(name, canonical, frozenset(table))
+    )
+    return Annotated[Optional[ValueUnit], BeforeValidator(_coerce), marker]
+
+
+def _filtered_value_unit(keep: Callable[[str], bool]):
+    """A generic ValueUnit field that drops values whose unit fails ``keep``."""
+
+    def _coerce(v: Any) -> Any:
+        v = _lenient_value_unit_coerce(v)
+        if v is None or not keep(v.unit):
+            return None
+        return v
+
+    return Annotated[Optional[ValueUnit], BeforeValidator(_coerce)]
+
+
 # --- Scalar quantity types ---------------------------------------------------
 Voltage = _typed_value_unit(VOLTAGE)
 Current = _typed_value_unit(CURRENT)
@@ -785,6 +838,27 @@ Frequency = _typed_value_unit(FREQUENCY)
 Inertia = _typed_value_unit(INERTIA)
 Resistance = _typed_value_unit(RESISTANCE)
 Inductance = _typed_value_unit(INDUCTANCE)
+
+# --- Field-scoped canonical types (linear motion) -----------------------------
+# Lengths in mm, screw lead in mm, linear speed in mm/s, linear acceleration
+# in m/s². Used on actuator and cylinder specs, where the frontend filters
+# compare bare numbers and so need one unit per field.
+LengthMM = _converting_value_unit("length", "mm", LENGTH_TO_MM)
+LengthMMOrOther = _converting_value_unit(
+    "length", "mm", LENGTH_TO_MM, keep_unknown=True
+)
+ScrewLead = _converting_value_unit("screw_lead", "mm", SCREW_LEAD_TO_MM)
+LinearSpeed = _converting_value_unit("linear_speed", "mm/s", LINEAR_SPEED_TO_MM_S)
+LinearAcceleration = _converting_value_unit(
+    "linear_acceleration", "m/s²", LINEAR_ACCEL_TO_M_S2
+)
+NoiseLevel = _filtered_value_unit(lambda u: u in {"dB", "dBA", "dB(A)"})
+RelativeHumidity = _filtered_value_unit(lambda u: u in {"%", "%RH"})
+# Service life is hours, cycles, km, "million welds"… — open-ended, so only
+# a value carrying a mass/force/torque unit (a misplaced spec) is dropped.
+ServiceLife = _filtered_value_unit(
+    lambda u: not (MASS.contains(u) or FORCE.contains(u) or TORQUE.contains(u))
+)
 
 
 # --- Range quantity types ----------------------------------------------------
