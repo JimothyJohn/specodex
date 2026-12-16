@@ -144,7 +144,8 @@ class TestElectricCylinderMechanical:
         ec = ElectricCylinder(
             product_name="Test", manufacturer=MFG, lead_screw_pitch="1.0;mm/rev"
         )
-        assert ec.lead_screw_pitch == ValueUnit(value=1.0, unit="mm/rev")
+        # Canonical-units contract (2026-12-15): lead is stored in mm/rev as "mm".
+        assert ec.lead_screw_pitch == ValueUnit(value=1.0, unit="mm")
 
     def test_backlash(self):
         ec = ElectricCylinder(product_name="Test", manufacturer=MFG, backlash="0.08;mm")

@@ -171,6 +171,7 @@ class TestPlan:
         assert "stroke" in to_set
         for attr in (
             "dimensions",
+            "weight",
             "mystery_speed",
             "notes",
             "product_name",
@@ -182,6 +183,15 @@ class TestPlan:
     def test_legacy_dimensions_left_to_envelope_migration(self) -> None:
         # dimensions belongs to normalize-envelope, never to this migration.
         row = _la("dims", dimensions={"length": D("3"), "unit": "in"})
+        assert plan_unit_update(row) == ({}, [])
+
+    def test_weight_and_max_dimension_left_to_envelope_migration(self) -> None:
+        # normalize-envelope owns weight and max_dimension too.
+        row = _la(
+            "wt",
+            weight={"value": D("10"), "unit": "lb"},
+            max_dimension={"value": D("3"), "unit": "in"},
+        )
         assert plan_unit_update(row) == ({}, [])
 
     def test_unknown_product_type(self) -> None:

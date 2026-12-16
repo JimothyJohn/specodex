@@ -171,7 +171,7 @@ def ddb_rows(draw, in_scope_only: bool = False):
         names = sorted(
             set(IN_SCOPE["linear_actuator"])
             | set(IN_SCOPE["electric_cylinder"])
-            | {"dimensions", "weight", "mystery", "rated_torque"}
+            | {"dimensions", "weight", "max_dimension", "mystery", "rated_torque"}
         )
     attrs = draw(
         st.dictionaries(st.sampled_from(names), SPEC_ATTR, max_size=6)
@@ -247,7 +247,15 @@ class TestPlanProperties:
                 attr,
                 row[attr],
             )
-            assert attr not in {"PK", "SK", "product_name", "dimensions", "mystery"}
+            assert attr not in {
+                "PK",
+                "SK",
+                "product_name",
+                "dimensions",
+                "weight",
+                "max_dimension",
+                "mystery",
+            }
             if model is not None:
                 assert attr in model.model_fields, attr
 

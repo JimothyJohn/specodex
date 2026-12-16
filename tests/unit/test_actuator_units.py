@@ -100,11 +100,18 @@ class TestLengthFields:
 
     @pytest.mark.parametrize(
         "value,expected",
-        [(39371, 1000020.0), (123456.789, 3135800.0), (1.23456789, 31.358)],
+        [
+            (1.23456789, 31.358),  # 31.3580244 -> 6 significant figures
+            (39371, 1000023.0),  # 1000023.4: never coarser than 1 mm
+            (123456.789, 3135802.0),  # 3135802.48 -> whole mm
+            (0.0123456789, 0.31358),  # 0.313580244 -> 6 significant figures
+        ],
     )
-    def test_six_significant_figures_at_any_magnitude(self, value, expected) -> None:
-        # Found by the rounding property: 39371 in is 1000023.4 mm, which is
-        # 1000020 to 6 significant figures, not 1000023.
+    def test_rounding_six_sig_figs_never_coarser_than_one_unit(
+        self, value, expected
+    ) -> None:
+        # Amended rounding contract (2026-12-15): 6 significant figures, but
+        # never coarser than 1 unit of the canonical unit.
         out = _build(LinearActuator, "stroke", {"value": value, "unit": "in"})
         assert out is not None and out.value == expected, out
 

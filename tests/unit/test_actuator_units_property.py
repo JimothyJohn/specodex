@@ -152,9 +152,10 @@ def _build(cls, field: str, raw):
 
 
 def _sig6(x: float) -> float:
+    """6 significant figures, never coarser than 1 canonical unit."""
     if x == 0 or not math.isfinite(x):
         return x
-    return round(x, 5 - math.floor(math.log10(abs(x))))
+    return round(x, max(0, 5 - math.floor(math.log10(abs(x)))))
 
 
 @pytest.mark.unit
@@ -211,7 +212,7 @@ class TestCanonicalUnitProperties:
 class TestRoundingProperty:
     @settings(max_examples=200)
     @given(value=st.floats(min_value=1e-6, max_value=1e9))
-    def test_inch_to_mm_rounds_to_six_significant_figures(self, value) -> None:
+    def test_inch_to_mm_rounding_rule(self, value) -> None:
         out = _build(LinearActuator, "stroke", {"value": value, "unit": "in"})
         assert out is not None
         assert out.value == pytest.approx(_sig6(value * 25.4), rel=1e-12)
