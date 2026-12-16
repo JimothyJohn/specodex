@@ -44,6 +44,13 @@ DEFAULT_TYPES: Tuple[str, ...] = ("linear_actuator", "electric_cylinder")
 _ENVELOPE_ATTRS = frozenset({"dimensions", "weight", "max_dimension"})
 
 
+def _contains_list(annotation: Any) -> bool:
+    """True when a list appears anywhere in the annotation (Optional[List[X]])."""
+    if get_origin(annotation) in (list, List):
+        return True
+    return any(_contains_list(arg) for arg in get_args(annotation))
+
+
 def _is_unit_type(annotation: Any) -> bool:
     """True for ValueUnit / MinMaxUnit, bare or inside Optional/Union."""
     if isinstance(annotation, type) and issubclass(annotation, (ValueUnit, MinMaxUnit)):
@@ -63,7 +70,7 @@ def _field_adapter(product_type: str, name: str) -> Optional[TypeAdapter]:
     if model is None:
         return None
     info = model.model_fields.get(name)
-    if info is None or get_origin(info.annotation) in (list, List):
+    if info is None or _contains_list(info.annotation):
         return None
     if not _is_unit_type(info.annotation):
         return None
