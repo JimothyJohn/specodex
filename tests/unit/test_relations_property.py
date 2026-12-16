@@ -890,7 +890,8 @@ _MM_PER_UNIT = {
     "m": 1000.0,
     "cm": 10.0,
     "ft": 304.8,
-    "µm": 0.001,
+    "µm": 0.001,  # U+00B5 micro sign
+    "μm": 0.001,  # U+03BC Greek mu (ValueUnit normalises µ to this)
 }
 _NON_LENGTH_UNITS = st.sampled_from(["N", "kg"])
 # A small shared value pool makes min == N and stroke == N boundary
