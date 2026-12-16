@@ -4,7 +4,8 @@
 > actuators and electric cylinders open collapsed by series. P0 unit
 > normalization shipped 2026-12-15 (#547–#549, applied to dev and staging
 > data, code on staging via #550).
-> P2 is now environment fields first and waits on open question 4.
+> P2 scoped by Nick to IP only: `ip_rating` backfill applied to dev and
+> staging 2026-12-15 (502 rows). Cleanroom, washdown and ATEX deferred.
 
 ## Why
 
@@ -111,7 +112,32 @@ against the environment." Two directions:
   value `"N"`. IAI's `*CR` series (`RCP4CR`, `RCP5CR`, `RCP6CR`, `RCS3CR`,
   `RCS3PCR`, `RCS4CR`: 106 actuator rows) carry nothing.
 
-Proposal:
+**IP backfill — done 2026-12-15 (Nick: "just IP for now").** 502 rows on
+dev and staging (342 from the model's own spec page, 160 from a
+series-wide statement). By vendor: IAI 290, Festo 102, Thomson 91,
+Parker 19; LinTech and TOYO 0. Rules, all required:
+
+- only pages whose text layer prints an IP code are read; a row reads the
+  IP pages that name its own model code as a whole token (`RCP6-RA4C` does
+  not match `RCP6W-RA4C`);
+- two Gemini reads agree, the code is printed on the page, the quoted
+  snippet is on the page;
+- the code is on a page naming the row's model, or — only for series the
+  catalog never breaks out per model (Festo/Parker technical-data tables)
+  — on a page naming the series and no sibling series or specific model;
+- several codes (static/dynamic, with/without a seal) → the lowest.
+
+A blind audit of 40 stratified rows read straight from the PDFs agreed on
+38. Festo ESBF (the IP65 belongs to the `-S1` food-zone variant; standard
+is IP40) and LinTech 610 (IP30 is both "option" and "standard feature")
+are excluded. Most remaining gaps are honest: standard IAI and TOYO
+models print no IP code. Driver: `outputs/ip_backfill/ip_backfill.py`
+(gitignored). Its re-run on a filled table plans 0.
+
+IP Rating is reachable from "+ Add Spec" on both types; it is not a
+default column (coverage ~15–23%).
+
+Deferred until Nick names them again:
 
 1. `cleanroom_iso_class: Optional[int]` (ISO 14644-1, 1–9; lower is
    cleaner) on both models, converted from what the vendor prints:
@@ -175,11 +201,9 @@ until the rest of this ships.
    both protection of the environment (cleanroom) and against it (IP).
 3. **P0 — answered (Nick, 2026-12-15): normalize units.** Shipped. Filling
    missing series and splitting coarse IAI series stay open.
-4. **P2 environment shape:** is the proposal above right — a numeric
-   `cleanroom_iso_class` plus an `ip_rating` backfill? And does "against
-   the environment" stop at IP, or also cover washdown / food-grade
-   (stainless, H1 grease) and explosion-proof (ATEX)? Those would be
-   booleans or a list field like `environment_ratings`.
+4. **P2 environment shape — answered (Nick, 2026-12-15): "just IP for
+   now".** IP backfill done; `cleanroom_iso_class`, washdown / food-grade
+   and ATEX wait.
 
 ## Triggers
 
