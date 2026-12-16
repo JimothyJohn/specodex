@@ -1,17 +1,27 @@
 name: CI/CD Pipeline
 
-# Two deploy branches:
-# - `dev`    → tests → deploy-staging → smoke-staging (stops here, no prod).
-#              Push to dev to preview a change on the staging CloudFront URL.
-# - `master` → tests → deploy-staging → smoke-staging → [environment: production
-#              approval] → deploy-prod → smoke-prod.
-# PRs into either branch fire tests but no deploys.
+# Promotion line dev → staging → master, one deploy target per branch:
+# - `dev`     → tests only. Integration branch; nothing deploys from it.
+# - `staging` → tests → deploy-staging → smoke-staging. Carries exactly the
+#               next prod release; deployed behind the access gate at
+#               https://staging.specodex.advin.io (edge/staging-gate.ts).
+# - `master`  → tests → [environment: production approval] → deploy-prod →
+#               smoke-prod. Staging already proved this commit, so master no
+#               longer redeploys staging (it would roll staging back to the
+#               older release).
+# PRs into any of the three fire tests but no deploys.
 on:
   push:
-    branches: [master, dev]
+    branches: [master, staging, dev]
   pull_request:
-    branches: [master, dev]
+    branches: [master, staging, dev]
   workflow_dispatch:
+    inputs:
+      # Break-glass for a hotfix while staging is broken: anyone with write access can dispatch with this, but deploy-prod still needs the production-environment approval, which only Nick can give.
+      skip_staging_proof:
+        description: "Skip the staging-proof gate on master (break-glass, Nick only)"
+        type: boolean
+        default: false
 
 env:
   AWS_REGION: us-east-1
@@ -24,11 +34,11 @@ permissions:
   id-token: write
 
 # Cancel redundant in-progress runs on the same ref. Deploy chains on
-# master/dev keep cancel-in-progress=false so a deploy isn't aborted
+# master/staging/dev keep cancel-in-progress=false so a deploy isn't aborted
 # mid-flight by a follow-up commit; PR runs are cancellable.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/dev' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/staging' && github.ref != 'refs/heads/dev' }}
 
 jobs:
   # ── Stage 1a: Python unit tests ─────────────────────────────────
@@ -42,7 +52,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -119,7 +129,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -135,7 +145,7 @@ jobs:
       # which run their own builds, but kept as a single-stop "deploy
       # readiness" check.)
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -202,7 +212,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -223,7 +233,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -252,14 +262,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: app/package-lock.json
 
       - name: Install uv (for Quickstart CLI)
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -285,14 +295,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -311,21 +321,26 @@ jobs:
           fi
 
   # ── Stage 2: Deploy to staging ─────────────────────────────────
-  # Fires on push to master OR dev. PR runs are excluded — `ref` for a
-  # PR is `refs/pull/N/merge`, which doesn't match either branch.
+  # Fires on push to `staging` only. PR runs are excluded — `ref` for a
+  # PR is `refs/pull/N/merge`, which doesn't match.
   # Deploy delegates to ./Quickstart deploy --stage staging so the
   # CI flow matches the local flow exactly (single source of truth).
   # SSM params are stage-scoped: /datasheetminer/staging/*.
   #
-  # The cross-branch concurrency group serializes staging deploys so a
-  # near-simultaneous push to dev and master can't trample the same
-  # staging stack mid-deploy. cancel-in-progress=false keeps a queued
-  # deploy waiting rather than dropping it.
+  # The concurrency group serializes staging deploys so two quick
+  # promotions can't trample the same stack mid-deploy.
+  # cancel-in-progress=false keeps a queued deploy waiting rather than
+  # dropping it.
+  #
+  # Domain: staging.specodex.advin.io in the advin.io zone, the staging
+  # default in cli/quickstart.py:STAGING_DOMAIN (not a secret, so the
+  # SiteUrl output survives into smoke-staging). No CERTIFICATE_ARN: the
+  # Frontend stack creates a DNS-validated cert.
   deploy-staging:
     name: Deploy Staging
     runs-on: ubuntu-latest
     needs: [test-python, test-integration, test-backend, test-frontend, test-codegen, test-deploy-build]
-    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/staging'
     concurrency:
       group: deploy-staging
       cancel-in-progress: false
@@ -337,21 +352,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: app/package-lock.json
 
       - name: Install uv (for Quickstart CLI)
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::403059190476:role/gh-deploy-datasheetminer
           aws-region: ${{ env.AWS_REGION }}
@@ -406,7 +421,9 @@ jobs:
       - name: Extract stack outputs
         id: extract
         run: |
-          URL=$(./Quickstart cdk-outputs --key CloudFrontUrl)
+          # SiteUrl (https://staging.specodex.advin.io) so smoke also proves
+          # the cert + alias record; CloudFrontUrl if the domain is unset.
+          URL=$(./Quickstart cdk-outputs --key SiteUrl --key CloudFrontUrl)
           DIST_ID=$(./Quickstart cdk-outputs --key DistributionId)
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "distribution_id=$DIST_ID" >> "$GITHUB_OUTPUT"
@@ -432,7 +449,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
@@ -441,27 +458,78 @@ jobs:
       - name: Install dependencies
         run: uv sync --locked --quiet
 
+      # Staging sits behind the access gate; STAGING_GATE_TOKEN is the
+      # gate cookie (KVS key cookie_token, scripts/staging_gate_seed.py).
       - name: Wait for /health to go 200
-        run: ./Quickstart wait-health "${{ needs.deploy-staging.outputs.url }}" --retries 60 --label Staging
+        env:
+          STAGING_GATE_TOKEN: ${{ secrets.STAGING_GATE_TOKEN }}
+        run: ./Quickstart wait-health "${{ needs.deploy-staging.outputs.url }}" --retries 120 --label Staging
 
       - name: Run staging contract tests
         env:
           API_BASE_URL: ${{ needs.deploy-staging.outputs.url }}
+          STAGING_GATE_TOKEN: ${{ secrets.STAGING_GATE_TOKEN }}
         run: uv run pytest tests/staging/ -v
 
       - name: Run smoke tests
         env:
           API_BASE_URL: ${{ needs.deploy-staging.outputs.url }}
+          STAGING_GATE_TOKEN: ${{ secrets.STAGING_GATE_TOKEN }}
         run: uv run pytest tests/post_deploy/ -v
 
+  # ── Stage 3b: Prove this exact tree already passed on staging ──
+  # Master-only. Passes when master HEAD's tree SHA equals the tree of some
+  # `staging` commit whose whole ci.yml run (push or workflow_dispatch)
+  # concluded success, i.e. including deploy-staging and smoke-staging. Tree,
+  # not commit, so a merge commit from staging still matches. Break-glass:
+  # the skip_staging_proof dispatch input.
+  staging-proof:
+    name: Staging Proof
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require a green staging run of this tree
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          SKIP: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_staging_proof }}
+        run: |
+          set -euo pipefail
+          if [ "$SKIP" = "true" ]; then
+            echo "::warning::skip_staging_proof set: staging proof bypassed (break-glass)"
+            echo "Staging proof BYPASSED via skip_staging_proof" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tree=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq .commit.tree.sha)
+          echo "master tree: $tree"
+          # Fetch to a file first so an API failure (403, rate limit) fails
+          # with its own message instead of reading as "no match".
+          if ! gh api --paginate \
+            "repos/$REPO/actions/workflows/ci.yml/runs?branch=staging&status=success&per_page=100" \
+            --jq ".workflow_runs[] | select((.event == \"push\" or .event == \"workflow_dispatch\") and .head_commit.tree_id == \"$tree\") | .html_url" \
+            > "$RUNNER_TEMP/matches.txt"; then
+            echo "::error::GitHub API call listing staging runs failed; cannot verify staging proof (failing closed)."
+            exit 1
+          fi
+          match=$(head -n 1 "$RUNNER_TEMP/matches.txt")
+          if [ -z "$match" ]; then
+            echo "::error::No successful staging pipeline run has tree $tree. Promote through staging first (or use skip_staging_proof)."
+            exit 1
+          fi
+          echo "Staging proof: $match" | tee -a "$GITHUB_STEP_SUMMARY"
+
   # ── Stage 4: Deploy to production ──────────────────────────────
-  # Gated on smoke-staging success + environment approval. Master-only:
-  # dev pushes stop after smoke-staging so the staging URL can be
-  # visually verified before merging dev → master.
+  # Gated on the test jobs + environment approval. Master-only. The
+  # staging proof happens earlier on the `staging` branch: master only
+  # ever receives a merge from staging, after Nick has looked at
+  # https://staging.specodex.advin.io.
   deploy-prod:
     name: Deploy Prod
     runs-on: ubuntu-latest
-    needs: [smoke-staging]
+    needs: [test-python, test-integration, test-backend, test-frontend, test-codegen, test-deploy-build, staging-proof]
     if: github.ref == 'refs/heads/master'
     environment: production
     outputs:
@@ -471,21 +539,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: app/package-lock.json
 
       - name: Install uv (for Quickstart CLI)
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: arn:aws:iam::403059190476:role/gh-deploy-datasheetminer
           aws-region: ${{ env.AWS_REGION }}
@@ -588,7 +656,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "latest"
           enable-cache: true

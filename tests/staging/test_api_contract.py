@@ -6,9 +6,12 @@ Run: API_BASE_URL=http://localhost:3001 uv run pytest tests/staging/ -v
 
 import json
 import os
+import sys
+from contextlib import contextmanager
 import pytest
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
+from urllib.parse import quote, urlencode
 from uuid import uuid4
 
 
@@ -37,6 +40,51 @@ def api_request(
             return e.code, json.loads(text)
         except json.JSONDecodeError:
             return e.code, None
+
+
+def _find_product_ids(part_number: str) -> list[tuple[str, str]]:
+    """(product_id, product_type) of every row whose part_number matches exactly."""
+    status, body = api_request(
+        "GET", f"/api/v1/search?{urlencode({'q': part_number, 'limit': 50})}"
+    )
+    assert status == 200, f"search for {part_number} failed: {status} {body}"
+    return [
+        (r["product_id"], r["product_type"])
+        for r in body["data"]
+        if r.get("part_number") == part_number
+    ]
+
+
+@contextmanager
+def cleanup_product(part_number: str):
+    """Delete every row created under ``part_number`` when the block exits.
+
+    Runs even if an assertion inside the block fails. On a clean block at least
+    one row must be found and every delete must succeed, and a follow-up search
+    must no longer return the part number. If the block already failed, a
+    cleanup problem is reported to stderr instead of masking the original
+    failure.
+    """
+    try:
+        yield
+    finally:
+        failing = sys.exc_info()[0] is not None
+        try:
+            found = _find_product_ids(part_number)
+            for pid, ptype in found:
+                path = f"/api/products/{quote(pid, safe='')}?type={ptype}"
+                status, body = api_request("DELETE", path)
+                if not failing:
+                    assert status == 200, f"delete {pid} failed: {status} {body}"
+            if not failing:
+                assert found, f"{part_number} was not found, nothing to delete"
+                assert _find_product_ids(part_number) == [], (
+                    f"{part_number} still present after delete"
+                )
+        except Exception as exc:
+            if not failing:
+                raise
+            print(f"CLEANUP LEAK: {part_number}: {exc!r}", file=sys.stderr)
 
 
 def _server_mode() -> str:
@@ -118,19 +166,18 @@ class TestProductsAPI:
 
     @requires_admin
     def test_create_and_delete_product(self):
-        # Create
+        part_number = f"STAGING-{uuid4().hex[:8]}"
         product = {
             "product_type": "motor",
             "product_name": "StagingTestMotor",
             "manufacturer": "StagingTestMfg",
-            "part_number": f"STAGING-{uuid4().hex[:8]}",
+            "part_number": part_number,
         }
-        status, body = api_request("POST", "/api/products", product)
-        assert status == 201
-        assert body["success"] is True
-
-        # Note: We can't easily get the ID back to delete since batch_create doesn't return it
-        # But we can verify creation didn't error
+        with cleanup_product(part_number):
+            status, body = api_request("POST", "/api/products", product)
+            assert status == 201
+            assert body["success"] is True
+            assert body["data"]["items_created"] == 1
 
     @direct_api_only
     def test_404_for_unknown_endpoint(self):

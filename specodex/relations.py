@@ -147,6 +147,22 @@ def _meets_floor(value: Optional[ValueUnit], floor: float, unit: str) -> bool:
     return value.value >= floor
 
 
+def _stroke_reaches_down_to(min_stroke: Optional[ValueUnit], stroke_mm: float) -> bool:
+    """True unless the series' shortest orderable stroke is longer than `stroke_mm`.
+
+    The stroke of a configurable actuator is orderable anywhere from
+    `min_stroke` to `stroke`; a required stroke below `min_stroke` cannot be
+    built. A `min_stroke` that is missing, non-finite or not in canonical mm
+    tells us nothing, so the row is judged on its maximum alone (`stroke`
+    stays precision-first via `_meets_floor`).
+    """
+    if min_stroke is None or min_stroke.value is None or min_stroke.unit != "mm":
+        return True
+    if not math.isfinite(min_stroke.value):
+        return True
+    return min_stroke.value <= stroke_mm
+
+
 def input_torque_capacity(g: Gearhead) -> Optional[ValueUnit]:
     """Continuous input-torque capacity of a gearhead, referred from output.
 
@@ -237,7 +253,11 @@ def compatible_actuators(
     "compatible" must never include "we can't tell".
 
     Field mapping:
-    - `min_stroke_mm`          → `stroke` (Length, canonical mm)
+    - `min_stroke_mm`          → the required stroke: `stroke` (the
+      maximum, Length, canonical mm) must reach it, and `min_stroke` (the
+      shortest orderable stroke), when known in mm, must not exceed it.
+      `stroke_increment` is informational, not enforced — vendors cut
+      custom lengths.
     - `min_peak_force_n`       → `max_push_force` (Force, canonical N —
       the carriage thrust rating)
     - `min_peak_velocity_mm_s` → `max_linear_speed` (generic mm/s)
@@ -250,8 +270,9 @@ def compatible_actuators(
     """
     out: List[LinearActuator] = []
     for a in actuator_db:
-        if min_stroke_mm is not None and not _meets_floor(
-            a.stroke, min_stroke_mm, "mm"
+        if min_stroke_mm is not None and not (
+            _meets_floor(a.stroke, min_stroke_mm, "mm")
+            and _stroke_reaches_down_to(a.min_stroke, min_stroke_mm)
         ):
             continue
         if min_peak_force_n is not None and not _meets_floor(

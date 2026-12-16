@@ -30,6 +30,7 @@ in PR #111; target 3 (``find_spec_pages_by_text``) is a follow-up.
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -37,14 +38,39 @@ from hypothesis import HealthCheck, given, settings, strategies as st
 from pydantic import BaseModel
 
 from specodex.models.common import (
+    CURRENT,
+    FORCE,
+    FREQUENCY,
+    INDUCTANCE,
+    INERTIA,
+    LENGTH,
+    MASS,
+    POWER,
+    RESISTANCE,
+    SPEED,
+    TEMPERATURE,
+    TORQUE,
+    VOLTAGE,
+    Current,
+    CurrentRange,
     Force,
     ForceRange,
+    Frequency,
+    FrequencyRange,
+    Inductance,
+    Inertia,
+    Length,
     Mass,
     MinMaxUnit,
     Power,
+    Resistance,
+    Speed,
+    Temperature,
+    TemperatureRange,
     Torque,
     ValueUnit,
     Voltage,
+    VoltageRange,
     _coerce_dict_to_min_max_unit_dict,
     _coerce_dict_to_value_unit_dict,
     _coerce_ip_rating,
@@ -253,6 +279,23 @@ class TestCoerceIpRating:
             )
         assert result is None or isinstance(result, int)
 
+    @given(n=st.integers(min_value=0, max_value=999))
+    @settings(max_examples=200, deadline=None)
+    def test_integral_decimal_yields_that_int(self, n: int) -> None:
+        """DynamoDB returns every number as Decimal; an integral Decimal
+        (however it is scaled) must come back as the same int."""
+        for d in (Decimal(n), Decimal(f"{n}.0"), Decimal(f"{n}.00")):
+            assert _coerce_ip_rating(d) == n
+
+    @given(
+        d=st.decimals(allow_nan=True, allow_infinity=True, places=None).filter(
+            lambda x: not x.is_finite() or x != x.to_integral_value()
+        )
+    )
+    @settings(max_examples=200, deadline=None)
+    def test_non_integral_or_non_finite_decimal_is_none(self, d: Decimal) -> None:
+        assert _coerce_ip_rating(d) is None
+
 
 # ---------------------------------------------------------------------------
 # Family-typed alias property tests
@@ -435,3 +478,171 @@ class TestFlangeMountingDimensionsProperty:
         f = FlangeMountingDimensions(bolt_circle_diameter=v)
         if f.bolt_circle_diameter is not None:
             assert isinstance(f.bolt_circle_diameter, ValueUnit)
+
+
+# ---------------------------------------------------------------------------
+# MICRO SIGN (U+00B5) ≡ GREEK SMALL LETTER MU (U+03BC)
+# ---------------------------------------------------------------------------
+#
+# Contract: on every family-typed field, a unit spelled with the micro sign
+# behaves exactly like the same unit spelled with Greek mu — same accept /
+# drop decision, same value, same unit. Equivalence is asserted in both
+# directions over arbitrary unit strings, so it also pins the negative side:
+# a micro sign glued to a foreign unit is dropped iff the Greek spelling is.
+
+_GREEK_MU = "μ"
+_MICRO_SIGN = "µ"
+
+_SCALAR_ALIASES = {
+    "voltage": Voltage,
+    "current": Current,
+    "power": Power,
+    "torque": Torque,
+    "speed": Speed,
+    "force": Force,
+    "length": Length,
+    "mass": Mass,
+    "temperature": Temperature,
+    "frequency": Frequency,
+    "inertia": Inertia,
+    "resistance": Resistance,
+    "inductance": Inductance,
+}
+_RANGE_ALIASES = {
+    "voltage_range": VoltageRange,
+    "current_range": CurrentRange,
+    "temperature_range": TemperatureRange,
+    "frequency_range": FrequencyRange,
+    "force_range": ForceRange,
+}
+
+
+def _make_probe(alias: Any) -> type[BaseModel]:
+    class _P(BaseModel):
+        v: alias = None  # type: ignore[valid-type]
+
+    return _P
+
+
+_SCALAR_PROBES = {k: _make_probe(a) for k, a in _SCALAR_ALIASES.items()}
+_RANGE_PROBES = {k: _make_probe(a) for k, a in _RANGE_ALIASES.items()}
+
+# Every accepted spelling of every family, plus Greek-mu-prefixed variants of
+# each, plus free text over an alphabet heavy in mu / micro / superscripts.
+_ALL_ACCEPTED = sorted(
+    {
+        u
+        for fam in (
+            VOLTAGE,
+            CURRENT,
+            POWER,
+            TORQUE,
+            SPEED,
+            FORCE,
+            LENGTH,
+            MASS,
+            TEMPERATURE,
+            FREQUENCY,
+            INERTIA,
+            RESISTANCE,
+            INDUCTANCE,
+        )
+        for u in fam.accepted
+    }
+)
+_UNIT_TEXT = st.one_of(
+    st.sampled_from(_ALL_ACCEPTED),
+    st.sampled_from(_ALL_ACCEPTED).map(lambda u: _GREEK_MU + u),
+    st.sampled_from(_ALL_ACCEPTED).map(lambda u: _MICRO_SIGN + u),
+    st.text(
+        alphabet=_GREEK_MU + _MICRO_SIGN + "AmNHVgkcsu²·/-. ",
+        min_size=1,
+        max_size=6,
+    ),
+)
+_FINITE_NUM = st.one_of(
+    st.integers(min_value=-(10**9), max_value=10**9),
+    st.floats(allow_nan=False, allow_infinity=False, width=64),
+)
+
+
+def _greek(u: str) -> str:
+    return u.replace(_MICRO_SIGN, _GREEK_MU)
+
+
+def _micro(u: str) -> str:
+    return u.replace(_GREEK_MU, _MICRO_SIGN)
+
+
+def _outcome(x: Any) -> Any:
+    if x is None:
+        return None
+    if isinstance(x, MinMaxUnit):
+        return ("range", x.min, x.max, x.unit)
+    return ("value", x.value, x.unit)
+
+
+class TestMicroSignEquivalenceProperty:
+    @given(
+        field=st.sampled_from(sorted(_SCALAR_PROBES)),
+        value=_FINITE_NUM,
+        unit=_UNIT_TEXT,
+        as_string=st.booleans(),
+    )
+    @settings(
+        max_examples=300,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow],
+    )
+    def test_scalar_micro_sign_equals_greek_mu(
+        self, field: str, value: Any, unit: str, as_string: bool
+    ) -> None:
+        P = _SCALAR_PROBES[field]
+
+        def build(u: str) -> Any:
+            return f"{value} {u}" if as_string else {"value": value, "unit": u}
+
+        greek = _outcome(P(v=build(_greek(unit))).v)
+        micro = _outcome(P(v=build(_micro(unit))).v)
+        assert micro == greek, (
+            f"{field}: micro {_micro(unit)!r} -> {micro!r}, "
+            f"greek {_greek(unit)!r} -> {greek!r}"
+        )
+
+    @given(
+        field=st.sampled_from(sorted(_RANGE_PROBES)),
+        lo=_FINITE_NUM,
+        hi=_FINITE_NUM,
+        unit=_UNIT_TEXT,
+        as_string=st.booleans(),
+    )
+    @settings(
+        max_examples=300,
+        deadline=None,
+        suppress_health_check=[HealthCheck.too_slow],
+    )
+    def test_range_micro_sign_equals_greek_mu(
+        self, field: str, lo: Any, hi: Any, unit: str, as_string: bool
+    ) -> None:
+        P = _RANGE_PROBES[field]
+
+        def build(u: str) -> Any:
+            return (
+                f"{lo} to {hi};{u}" if as_string else {"min": lo, "max": hi, "unit": u}
+            )
+
+        greek = _outcome(P(v=build(_greek(unit))).v)
+        micro = _outcome(P(v=build(_micro(unit))).v)
+        assert micro == greek, (
+            f"{field}: micro {_micro(unit)!r} -> {micro!r}, "
+            f"greek {_greek(unit)!r} -> {greek!r}"
+        )
+
+    @given(value=st.integers(min_value=1, max_value=10**6))
+    @settings(max_examples=200, deadline=None)
+    def test_inertia_canonical_superscript_survives(self, value: int) -> None:
+        """No unicode fold may turn ``²`` into ``2`` on the canonical unit."""
+        for raw in ({"value": value, "unit": "kg·cm²"}, f"{value} kg·cm²"):
+            got = _SCALAR_PROBES["inertia"](v=raw).v
+            assert got is not None
+            assert got.unit == "kg·cm²"

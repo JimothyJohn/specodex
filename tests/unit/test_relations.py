@@ -622,18 +622,33 @@ class TestCompatibleActuators:
 
         assert compatible_actuators([no_force], min_peak_force_n=100) == []
 
+    def test_speed_in_m_per_s_is_converted_and_meets_floor(self):
+        # Canonical-units contract (2026-12-15): max_linear_speed is stored
+        # in mm/s, so 2.0 m/s is 2000 mm/s and clears a 1000 mm/s floor
+        # (and not a 2001 mm/s one).
+        metres = LinearActuator(
+            product_name="metres",
+            product_type="linear_actuator",
+            manufacturer=MFG,
+            part_number="PN-metres",
+            compatible_motor_mounts=["NEMA 23"],
+            max_linear_speed={"value": 2.0, "unit": "m/s"},
+        )
+
+        assert compatible_actuators([metres], min_peak_velocity_mm_s=1000) == [metres]
+        assert compatible_actuators([metres], min_peak_velocity_mm_s=2001) == []
+
     def test_unit_mismatch_excluded_when_floor_set(self):
-        # max_linear_speed is a generic ValueUnit (no canonical
-        # normalisation). A record carrying m/s is excluded when the
-        # floor is expressed in mm/s — comparing across units would be a
-        # silent precision bug.
+        # A speed in a non-linear unit (rpm) is not a linear speed: it
+        # validates to None and is excluded when a velocity floor is set,
+        # never compared as if it were mm/s.
         wrong_unit = LinearActuator(
             product_name="wrong_unit",
             product_type="linear_actuator",
             manufacturer=MFG,
             part_number="PN-wrongUnit",
             compatible_motor_mounts=["NEMA 23"],
-            max_linear_speed={"value": 2.0, "unit": "m/s"},
+            max_linear_speed={"value": 3000, "unit": "rpm"},
         )
 
         assert compatible_actuators([wrong_unit], min_peak_velocity_mm_s=1000) == []
@@ -646,6 +661,163 @@ class TestCompatibleActuators:
         result = compatible_actuators([no_force], min_stroke_mm=200)
 
         assert [a.product_name for a in result] == ["no_force"]
+
+
+def _ranged_actuator(name: str, *, stroke=None, min_stroke=None, increment=None):
+    """A LinearActuator orderable from ``min_stroke`` up to ``stroke``.
+
+    Only passes the new keys when set, so a row without them has exactly
+    the shape of a pre-change catalogue row."""
+    fields: dict = {}
+    if stroke is not None:
+        fields["stroke"] = stroke
+    if min_stroke is not None:
+        fields["min_stroke"] = min_stroke
+    if increment is not None:
+        fields["stroke_increment"] = increment
+    return LinearActuator(
+        product_name=name,
+        product_type="linear_actuator",
+        manufacturer=MFG,
+        part_number=f"PN-{name}",
+        compatible_motor_mounts=["NEMA 23"],
+        **fields,
+    )
+
+
+def _mm(v: float) -> dict:
+    return {"value": v, "unit": "mm"}
+
+
+class TestCompatibleActuatorsStrokeRange:
+    """Required stroke N is satisfied when ``stroke >= N`` and
+    (``min_stroke`` absent/unusable or ``min_stroke <= N``). The increment
+    is informational and never enforced."""
+
+    def _names(self, db, n):
+        return [a.product_name for a in compatible_actuators(db, min_stroke_mm=n)]
+
+    def test_inside_the_range_matches(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 450) == ["r"]
+
+    def test_below_min_stroke_is_excluded(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 50) == []
+
+    def test_just_below_min_stroke_is_excluded(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 99.999) == []
+
+    def test_above_max_stroke_is_excluded(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 800.001) == []
+
+    def test_exactly_min_stroke_matches(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 100) == ["r"]
+
+    def test_exactly_max_stroke_matches(self):
+        a = _ranged_actuator("r", stroke=_mm(800), min_stroke=_mm(100))
+        assert self._names([a], 800) == ["r"]
+
+    def test_fixed_stroke_series_matches_only_its_stroke(self):
+        # min == max: a single orderable length.
+        a = _ranged_actuator("fixed", stroke=_mm(200), min_stroke=_mm(200))
+        assert self._names([a], 200) == ["fixed"]
+        assert self._names([a], 199) == []
+        assert self._names([a], 201) == []
+
+    def test_min_absent_judged_on_max_alone(self):
+        a = _ranged_actuator("nomin", stroke=_mm(800))
+        assert self._names([a], 1) == ["nomin"]
+        assert self._names([a], 800) == ["nomin"]
+        assert self._names([a], 801) == []
+
+    def test_min_in_inches_is_converted_to_mm(self):
+        # Canonical-units contract (2026-12-15): 2 in is stored as 50.8 mm
+        # and takes part in the range rule like any mm min_stroke — never
+        # compared raw as 2.
+        a = _ranged_actuator(
+            "inch_min", stroke=_mm(800), min_stroke={"value": 2, "unit": "in"}
+        )
+        assert self._names([a], 10) == []
+        assert self._names([a], 50) == []
+        assert self._names([a], 50.8) == ["inch_min"]
+        assert self._names([a], 100) == ["inch_min"]
+
+    def test_min_in_metres_is_converted_to_mm(self):
+        # 0.5 m is 500 mm; read raw it would be 0.5 <= 100.
+        a = _ranged_actuator(
+            "m_min", stroke=_mm(800), min_stroke={"value": 0.5, "unit": "m"}
+        )
+        assert self._names([a], 100) == []
+        assert self._names([a], 500) == ["m_min"]
+
+    def test_min_in_non_length_unit_is_treated_as_absent(self):
+        # A non-length min_stroke validates to None: judged on the max alone.
+        a = _ranged_actuator(
+            "n_min", stroke=_mm(800), min_stroke={"value": 900, "unit": "N"}
+        )
+        assert self._names([a], 10) == ["n_min"]
+
+    def test_nan_min_stroke_is_treated_as_absent(self):
+        a = _ranged_actuator(
+            "nan_min", stroke=_mm(800), min_stroke={"value": float("nan"), "unit": "mm"}
+        )
+        assert self._names([a], 100) == ["nan_min"]
+
+    def test_max_absent_is_excluded_even_with_min(self):
+        # Precision over recall: no max stroke → can't tell → excluded.
+        a = _ranged_actuator("nomax", min_stroke=_mm(100))
+        assert self._names([a], 150) == []
+
+    def test_increment_is_not_enforced(self):
+        # 100..800 in 50 mm steps; 333 is off-grid but vendors cut custom
+        # lengths, so it still matches.
+        a = _ranged_actuator(
+            "stepped", stroke=_mm(800), min_stroke=_mm(100), increment=_mm(50)
+        )
+        assert self._names([a], 333) == ["stepped"]
+
+    def test_mixed_catalogue_keeps_order_and_drops_only_out_of_range(self):
+        db = [
+            _ranged_actuator("in_range", stroke=_mm(800), min_stroke=_mm(100)),
+            _ranged_actuator("min_too_long", stroke=_mm(800), min_stroke=_mm(300)),
+            _ranged_actuator("no_min", stroke=_mm(400)),
+            _ranged_actuator("too_short", stroke=_mm(150), min_stroke=_mm(50)),
+            # 20 in = 508 mm > 200: out of range once converted.
+            _ranged_actuator(
+                "inch_min", stroke=_mm(900), min_stroke={"value": 20, "unit": "in"}
+            ),
+            # 4 in = 101.6 mm <= 200 <= 900: in range.
+            _ranged_actuator(
+                "inch_min_ok", stroke=_mm(900), min_stroke={"value": 4, "unit": "in"}
+            ),
+            _ranged_actuator("no_stroke"),
+        ]
+        assert self._names(db, 200) == ["in_range", "no_min", "inch_min_ok"]
+
+    def test_no_stroke_floor_ignores_min_stroke(self):
+        # Blank = no constraint: min_stroke alone never excludes a row.
+        db = [
+            _ranged_actuator("a", stroke=_mm(800), min_stroke=_mm(700)),
+            _ranged_actuator("b", min_stroke=_mm(100)),
+        ]
+        assert [a.product_name for a in compatible_actuators(db)] == ["a", "b"]
+
+    def test_min_stroke_does_not_affect_other_floors(self):
+        a = LinearActuator(
+            product_name="f",
+            product_type="linear_actuator",
+            manufacturer=MFG,
+            part_number="PN-f",
+            compatible_motor_mounts=["NEMA 23"],
+            stroke=_mm(800),
+            min_stroke=_mm(700),
+            max_push_force={"value": 500, "unit": "N"},
+        )
+        assert compatible_actuators([a], min_peak_force_n=100) == [a]
 
 
 def _flange(**overrides) -> dict:
@@ -931,7 +1103,23 @@ class TestStrokeDistributionPositions:
         assert positions[0] == positions[1]
 
     def test_missing_or_non_canonical_stroke_gets_no_badge(self):
+        # Since the canonical-units change (2026-12-15) the model converts
+        # every length to mm, so a non-canonical stroke only reaches this
+        # function on a row built without validation (model_copy). The
+        # docstring still promises no badge for it.
+        from specodex.models.common import ValueUnit
+
         no_stroke = _linear_actuator(name="no_stroke")
+        raw_inches = _linear_actuator(name="raw_inches").model_copy(
+            update={"stroke": ValueUnit(value=8, unit="in")}
+        )
+
+        positions = stroke_distribution_positions([no_stroke, raw_inches])
+
+        assert positions == [None, None]
+
+    def test_stroke_given_in_inches_is_badged_in_mm(self):
+        # 8 in validates to 203.2 mm and clusters with a 203.2 mm row.
         in_inches = LinearActuator(
             product_name="inches",
             product_type="linear_actuator",
@@ -940,10 +1128,12 @@ class TestStrokeDistributionPositions:
             compatible_motor_mounts=["NEMA 23"],
             stroke={"value": 8, "unit": "in"},
         )
+        in_mm = _linear_actuator(name="mm", stroke_mm=203.2)
 
-        positions = stroke_distribution_positions([no_stroke, in_inches])
+        positions = stroke_distribution_positions([in_inches, in_mm])
 
-        assert positions == [None, None]
+        assert positions[0] == {"spec": "stroke", "rank": 1, "cluster_count": 2}
+        assert positions[1] == positions[0]
 
     def test_unbadgeable_rows_do_not_shift_ranks(self):
         actuators = [

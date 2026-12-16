@@ -1,0 +1,701 @@
+{
+ "_run_note": "2026-12-13: products-dev holds 63 electric_cylinder rows (type 'tubular linear motor'), one per stator datasheet, written by a local DETERMINISTIC parser (outputs/linear_vendors_ingest/linmot/run_linmot.py, gitignored; no LLM). It reads each datasheet's 'MOTOR FAMILY' page (family_pages, 0-indexed): stroke = longest printed stroke, max_push_force = highest 'Max. Force @ <supply>', continuous_force / rated_current = passive-cooling value, max_linear_speed = highest velocity, rated_voltage = min..max supply printed, peak_current, repeatability (without ES sensor), ip_rating, weight = stator mass. Part numbers are the printed model heading (P04/PD04: file name, '_' = '/'; P10 -Dxx sheets print the plain heading, suffix kept). PS01-48x210(E)-C use an older two-column layout parsed per combination page. Do NOT run this list through plain batch-drives: one row per stator x slider combination would be hundreds of near-duplicates.",
+ "_comment": "LinMot linear motors (stator datasheets) from the shop data-book extracts; linmot.com itself links no PDFs. Left out: rotary-linear PR01/PR02/PR04 (13 sheets), linear modules and guides (DM01, H01, ...: a separate product area), 0185-1123 P10-54 D01 (2015 preliminary), and five shop entries with no public PDF (0185-0169, 0191-0193, 0209).",
+ "_source": "https://shop.linmot.com/E/documentation/data-book-extracts/data-books-motors.htm",
+ "manufacturer": "LinMot",
+ "targets": [
+  {
+   "slug": "linmot-p10-70x80u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x80U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0003-E_1V4_DS_Linear_Motors_P10-70x80U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0003-en.htm"
+  },
+  {
+   "slug": "linmot-p01-23x160f",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-23",
+   "product_name": "LinMot P01-23x160F",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0047-E_1V1_DS_Linear_Motors_P01-23x160F.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0047-en.htm"
+  },
+  {
+   "slug": "linmot-p01-23x160h-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-23",
+   "product_name": "LinMot P01-23x160H-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0048-E_1V2_DS_Linear_Motors_P01-23x160H-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0048-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x120f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x120F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0049-E_1V2_DS_Linear_Motors_P01-37x120F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0049-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x240f",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x240F",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0050-E_1V0_DS_Linear_Motors_P01-37x240F.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0050-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240f",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240F",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0051-E_1V2_DS_Linear_Motors_P01-48x240F.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0051-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240f-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240F-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0052-E_1V1_DS_Linear_Motors_P01-48x240F-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0052-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360f-ex",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360F-EX",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0053-E_1V1_DS_Linear_Motors_P01-48x360F-EX.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0053-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360f-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360F-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0054-E_1V1_DS_Linear_Motors_P01-48x360F-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0054-en.htm"
+  },
+  {
+   "slug": "linmot-p04-37x120f_80-hp-r",
+   "product_type": "electric_cylinder",
+   "product_family": "P04-37",
+   "product_name": "LinMot P04-37x120F/80-HP-R",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0055-E_1V1_DS_Linear_Motors_P04-37x120F_80-HP-R.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0055-en.htm"
+  },
+  {
+   "slug": "linmot-p04-37x120f_135-hp-r",
+   "product_type": "electric_cylinder",
+   "product_family": "P04-37",
+   "product_name": "LinMot P04-37x120F/135-HP-R",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0056-E_1V1_DS_Linear_Motors_P04-37x120F_135-HP-R.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0056-en.htm"
+  },
+  {
+   "slug": "linmot-p04-48x240f_100-c",
+   "product_type": "electric_cylinder",
+   "product_family": "P04-48",
+   "product_name": "LinMot P04-48x240F/100-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0057-E_1V1_DS_Linear_Motors_P04-48x240F_100-C.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0057-en.htm"
+  },
+  {
+   "slug": "linmot-p04-48x240f_150-c",
+   "product_type": "electric_cylinder",
+   "product_family": "P04-48",
+   "product_name": "LinMot P04-48x240F/150-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0058-E_1V1_DS_Linear_Motors_P04-48x240F_150-C.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0058-en.htm"
+  },
+  {
+   "slug": "linmot-p10-54x180u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-54",
+   "product_name": "LinMot P10-54x180U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0059-E_2V2_DS_Linear_Motors_P10-54x180U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0059-en.htm"
+  },
+  {
+   "slug": "linmot-p10-54x240u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-54",
+   "product_name": "LinMot P10-54x240U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0060-E_2V2_DS_Linear_Motors_P10-54x240U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0060-en.htm"
+  },
+  {
+   "slug": "linmot-p10-54x300u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-54",
+   "product_name": "LinMot P10-54x300U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0061-E_2V2_DS_Linear_Motors_P10-54x300U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0061-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x160u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x160U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0062-E_1V4_DS_Linear_Motors_P10-70x160U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0062-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x240u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x240U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0063-E_1V4_DS_Linear_Motors_P10-70x240U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0063-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x320u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x320U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0064-E_1V4_DS_Linear_Motors_P10-70x320U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0064-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x400u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x400U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0065-E_1V4_DS_Linear_Motors_P10-70x400U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0065-en.htm"
+  },
+  {
+   "slug": "linmot-pd03-37sx120f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "PD03-37S",
+   "product_name": "LinMot PD03-37Sx120F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0066-E_1V2_DS_Linear_Motors_PD03-37Sx120F-HP.pdf",
+   "family_pages": [
+    3
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0066-en.htm"
+  },
+  {
+   "slug": "linmot-pd04-37x120f_80-hp-r",
+   "product_type": "electric_cylinder",
+   "product_family": "PD04-37",
+   "product_name": "LinMot PD04-37x120F/80-HP-R",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0067-E_1V1_DS_Linear_Motors_PD04-37x120F_80-HP-R.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0067-en.htm"
+  },
+  {
+   "slug": "linmot-pd04-37x120f_135-hp-r",
+   "product_type": "electric_cylinder",
+   "product_family": "PD04-37",
+   "product_name": "LinMot PD04-37x120F/135-HP-R",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0068-E_1V1_DS_Linear_Motors_PD04-37x120F_135-HP-R.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0068-en.htm"
+  },
+  {
+   "slug": "linmot-pd04-48x240f_100-c",
+   "product_type": "electric_cylinder",
+   "product_family": "PD04-48",
+   "product_name": "LinMot PD04-48x240F/100-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0069-E_1V1_DS_Linear_Motors_PD04-48x240F_100-C.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0069-en.htm"
+  },
+  {
+   "slug": "linmot-pd04-48x240f_150-c",
+   "product_type": "electric_cylinder",
+   "product_family": "PD04-48",
+   "product_name": "LinMot PD04-48x240F/150-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0070-E_1V1_DS_Linear_Motors_PD04-48x240F_150-C.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0070-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x160u-bd-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x160U-BD-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0102-E_1V4_DS_Linear_Motors_P10-70x160-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0102-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x240u-bd-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x240U-BD-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0103-E_1V4_DS_Linear_Motors_P10-70x240-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0103-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x320u-bd-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x320U-BD-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0104-E_1V4_DS_Linear_Motors_P10-70x320-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0104-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0110-E_1V2_DS_Linear_Motors_P01-48x240F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0110-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x150g-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x150G-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0111-E_1V3_DS_Linear_Motors_P01-48x150G-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0111-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-37sx120f-hp-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-37S",
+   "product_name": "LinMot PS01-37Sx120F-HP-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0114-E_1V4_DS_Linear_Motors_P01-37Sx120F-HP-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0114-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-37sx60f-hp-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-37S",
+   "product_name": "LinMot PS01-37Sx60F-HP-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0115-E_1V5_DS_Linear_Motors_P01-37Sx60F-HP-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0115-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-48x210-c",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-48",
+   "product_name": "LinMot PS01-48x210-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0122-E_1V0_DS_Linear_Motors_P01-48x210.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0122-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-48x210e-c",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-48",
+   "product_name": "LinMot PS01-48x210E-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0123-E_1V0_DS_Linear_Motors_P01-48x210E.pdf",
+   "family_pages": [
+    0
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0123-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240f-ex",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240F-EX",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1012-E_1V2_DS_Linear_Motors_P01-48x240F-EX.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1012-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360f-hp-ex",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360F-HP-EX",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0127-E_1V2_DS_Linear_Motors_P01-48x360F-HP-EX.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0127-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-48x150g-hp-sscp",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-48",
+   "product_name": "LinMot PS01-48x150G-HP-SSCP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0143-E_1V1_DS_Linear_Motors_P01-48x150G-HP-SSCP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0143-en.htm"
+  },
+  {
+   "slug": "linmot-ps01-48x240f-hp-sscp-c",
+   "product_type": "electric_cylinder",
+   "product_family": "PS01-48",
+   "product_name": "LinMot PS01-48x240F-HP-SSCP-C",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0152-E_1V0_DS_Linear_Motors_P01-48x240F-HP-SSCP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0152-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0164-E_1V0_DS_Linear_Motors_P01-48x360F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0164-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x80u-dxx",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x80U-Dxx",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0182-E_2V1_DS_Linear_Motors_P10-70x80U-Dxx.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0182-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x160u-dxx",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x160U-Dxx",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0183-E_2V1_DS_Linear_Motors_P10-70x160U-Dxx.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0183-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x240u-dxx",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x240U-Dxx",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0184-E_2V1_DS_Linear_Motors_P10-70x240U-Dxx.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0184-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x320u-dxx",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x320U-Dxx",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0185-E_2V1_DS_Linear_Motors_P10-70x320U-Dxx.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0185-en.htm"
+  },
+  {
+   "slug": "linmot-p10-70x400u-dxx",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-70",
+   "product_name": "LinMot P10-70x400U-Dxx",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0186-E_2V1_DS_Linear_Motors_P10-70x400U-Dxx.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0186-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x150-hp-m01",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x150-HP-M01",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0202-E_1V1_DS_Linear_Motors_P01-48x150G-HP-M01.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0202-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240-hp-m01",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240-HP-M01",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0203-E_1V1_DS_Linear_Motors_P01-48x240F-HP-M01.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0203-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360f-hp-m01",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360F-HP-M01",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0204-E_1V1_DS_Linear_Motors_P01-48x360F-HP-M01.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0204-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x150g-hp-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x150G-HP-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0212-E_1V0_DS_Linearmotoren_P01-48x150G-HP-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0212-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37sx120h-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37S",
+   "product_name": "LinMot P01-37Sx120H-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0217-E_1V0_DS_Linear_Motors_P01-37x120H-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0217-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x120h-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x120H-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-0250-E_1V0_DS_Linear_Motors_P01-37x120H-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-0250-en.htm"
+  },
+  {
+   "slug": "linmot-p01-23x80",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-23",
+   "product_name": "LinMot P01-23x80",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1000-E_1V1_DS_Linear_Motors_P01-23x80.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1000-en.htm"
+  },
+  {
+   "slug": "linmot-p01-23x160",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-23",
+   "product_name": "LinMot P01-23x160",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1001-E_1V1_DS_Linear_Motors_P01-23x160.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1001-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x120",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x120",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1002-E_1V0_DS_Linear_Motors_P01-37x120.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1002-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x240",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x240",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1003-E_1V0_DS_Linear_Motors_P01-37x240.pdf.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1003-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x240",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x240",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1004-E_1V0_DS_Linear_Motors_P01-48x240.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1004-en.htm"
+  },
+  {
+   "slug": "linmot-p01-48x360",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-48",
+   "product_name": "LinMot P01-48x360",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1005-E_1V0_DS_Linear_Motors_P01-48x360F.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1005-en.htm"
+  },
+  {
+   "slug": "linmot-p01-23x80f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-23",
+   "product_name": "LinMot P01-23x80F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1006-E_1V4_DS_Linear_Motors_P01-23x80F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1006-en.htm"
+  },
+  {
+   "slug": "linmot-p02-23sx80",
+   "product_type": "electric_cylinder",
+   "product_family": "P02-23S",
+   "product_name": "LinMot P02-23Sx80",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1007-E_1V0_DS_Linear_Motors_P02-23Sx80.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1007-en.htm"
+  },
+  {
+   "slug": "linmot-p02-23sx80f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P02-23S",
+   "product_name": "LinMot P02-23Sx80F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1008-E_1V2_DS_Linear_Motors_P02-23Sx80F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1008-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37sx60-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37S",
+   "product_name": "LinMot P01-37Sx60-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1009-E_1V3_DS_Linear_Motors_P01-37Sx60-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1009-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37sx120f-hp",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37S",
+   "product_name": "LinMot P01-37Sx120F-HP",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1010-E_1V2_DS_Linear_Motors_P01-37Sx120F-HP.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1010-en.htm"
+  },
+  {
+   "slug": "linmot-p01-37x120f-hp-ssc",
+   "product_type": "electric_cylinder",
+   "product_family": "P01-37",
+   "product_name": "LinMot P01-37x120F-HP-SSC",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1011-E_1V2_DS_Linear_Motors_P01-37x120F-HP-SSC.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1011-en.htm"
+  },
+  {
+   "slug": "linmot-p10-54x120u",
+   "product_type": "electric_cylinder",
+   "product_family": "P10-54",
+   "product_name": "LinMot P10-54x120U",
+   "url": "https://shop.linmot.com/data/import/Dokumente/0185-1138-E_2V2_DS_Linear_Motors_P10-54x120U.pdf",
+   "family_pages": [
+    2
+   ],
+   "source_page": "https://shop.linmot.com/E/doc.ds.pm/documentation/data-book-extracts/data-books-motors/data-sheet-0185-1138-en.htm"
+  }
+ ]
+}

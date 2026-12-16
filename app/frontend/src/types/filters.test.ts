@@ -12,6 +12,8 @@ import {
   mergeAttributesByKey,
   AttributeMetadata,
   getAttributesForType,
+  getLinearActuatorAttributes,
+  getElectricCylinderAttributes,
 } from './filters';
 import {
   COLUMN_ORDER,
@@ -1318,4 +1320,165 @@ describe('physical envelope columns (2026-11-24)', () => {
     const sorted = sortProducts(rows, { attribute: 'max_dimension', direction: 'asc' } as SortConfig);
     expect(sorted.map(r => (r as unknown as { product_id: string }).product_id).slice(0, 2)).toEqual(['b', 'a']);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Configurable stroke range (2026-12-14). Linear actuators and electric
+// cylinders are orderable from `min_stroke` up to `stroke` (the maximum).
+// A `stroke >= N` / `stroke > N` include filter reads "I need an N mm
+// stroke", so it also requires `min_stroke <= N` when the row has a numeric
+// `min_stroke`. Rows without one behave as before. `<`, `<=`, `=`, `!=`
+// keep today's behaviour; exclude is the inverse of include.
+// ---------------------------------------------------------------------------
+
+describe('stroke range filtering (min_stroke .. stroke)', () => {
+  type Row = { id: string; type: string; stroke?: unknown; min_stroke?: unknown; stroke_increment?: unknown };
+  const row = ({ id, type, ...rest }: Row): Product =>
+    ({
+      product_id: id,
+      product_type: type,
+      manufacturer: 'ACME',
+      part_number: id,
+      product_name: id,
+      ...rest,
+    }) as unknown as Product;
+  const mm = (value: number) => ({ value, unit: 'mm' });
+
+  const strokeFilter = (
+    operator: FilterCriterion['operator'],
+    value: number,
+    mode: FilterCriterion['mode'] = 'include',
+  ): FilterCriterion[] => [{ attribute: 'stroke', mode, operator, value, displayName: 'Stroke' }];
+
+  const ids = (products: Product[]) =>
+    products.map(p => (p as unknown as { product_id: string }).product_id);
+
+  for (const type of ['linear_actuator', 'electric_cylinder']) {
+    describe(type, () => {
+      const ranged = row({ id: 'ranged', type, stroke: mm(800), min_stroke: mm(100) });
+      const noMin = row({ id: 'no_min', type, stroke: mm(800) });
+      const nullMin = row({ id: 'null_min', type, stroke: mm(800), min_stroke: null });
+
+      it('keeps a row whose range contains N', () => {
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 450)))).toEqual(['ranged']);
+      });
+
+      it('drops a row whose min_stroke is longer than N', () => {
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 50)))).toEqual([]);
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 99.9)))).toEqual([]);
+      });
+
+      it('keeps a row at exactly min_stroke and exactly max stroke', () => {
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 100)))).toEqual(['ranged']);
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 800)))).toEqual(['ranged']);
+      });
+
+      it('drops a row whose max stroke is below N', () => {
+        expect(ids(applyFilters([ranged], strokeFilter('>=', 800.1)))).toEqual([]);
+      });
+
+      it('judges rows without a numeric min_stroke on the max alone', () => {
+        const rows = [noMin, nullMin];
+        expect(ids(applyFilters(rows, strokeFilter('>=', 50)))).toEqual(['no_min', 'null_min']);
+        expect(ids(applyFilters(rows, strokeFilter('>=', 1)))).toEqual(['no_min', 'null_min']);
+        expect(ids(applyFilters(rows, strokeFilter('>=', 801)))).toEqual([]);
+      });
+
+      it('treats a non-numeric min_stroke as absent', () => {
+        const garbage = [
+          row({ id: 'str', type, stroke: mm(800), min_stroke: 'N/A' }),
+          row({ id: 'novalue', type, stroke: mm(800), min_stroke: { unit: 'mm' } }),
+        ];
+        expect(ids(applyFilters(garbage, strokeFilter('>=', 50)))).toEqual(['str', 'novalue']);
+      });
+
+      it('applies the min_stroke rule to the > operator too', () => {
+        expect(ids(applyFilters([ranged], strokeFilter('>', 50)))).toEqual([]);
+        expect(ids(applyFilters([ranged], strokeFilter('>', 100)))).toEqual(['ranged']);
+        expect(ids(applyFilters([ranged], strokeFilter('>', 450)))).toEqual(['ranged']);
+        expect(ids(applyFilters([ranged], strokeFilter('>', 800)))).toEqual([]);
+      });
+
+      it('does not enforce stroke_increment', () => {
+        const stepped = row({ id: 'stepped', type, stroke: mm(800), min_stroke: mm(100), stroke_increment: mm(50) });
+        expect(ids(applyFilters([stepped], strokeFilter('>=', 333)))).toEqual(['stepped']);
+      });
+
+      it('leaves !=, <, <=, = on stroke unchanged by min_stroke', () => {
+        // Each case below would flip if the min_stroke rule were applied
+        // to an operator other than >= / >.
+        expect(ids(applyFilters([ranged], strokeFilter('!=', 50)))).toEqual(['ranged']);
+        // Inconsistent vendor row (min > max): '<' / '<=' / '=' judge stroke only.
+        const inverted = row({ id: 'inverted', type, stroke: mm(500), min_stroke: mm(700) });
+        expect(ids(applyFilters([inverted], strokeFilter('<', 600)))).toEqual(['inverted']);
+        expect(ids(applyFilters([inverted], strokeFilter('<=', 500)))).toEqual(['inverted']);
+        expect(ids(applyFilters([inverted], strokeFilter('=', 500)))).toEqual(['inverted']);
+      });
+
+      it('exclude mode drops exactly the rows include keeps', () => {
+        const catalogue = [
+          ranged,
+          noMin,
+          nullMin,
+          row({ id: 'min_long', type, stroke: mm(800), min_stroke: mm(300) }),
+          row({ id: 'short', type, stroke: mm(150), min_stroke: mm(50) }),
+          row({ id: 'no_stroke', type }),
+        ];
+        for (const op of ['>=', '>'] as const) {
+          for (const n of [50, 100, 200, 300, 800, 1000]) {
+            const kept = new Set(ids(applyFilters(catalogue, strokeFilter(op, n, 'include'))));
+            const excluded = ids(applyFilters(catalogue, strokeFilter(op, n, 'exclude')));
+            const complement = ids(catalogue).filter(id => !kept.has(id));
+            expect({ op, n, excluded }).toEqual({ op, n, excluded: complement });
+          }
+        }
+      });
+
+      it('exclude stroke >= N drops an in-range row and keeps one whose min is too long', () => {
+        const minLong = row({ id: 'min_long', type, stroke: mm(800), min_stroke: mm(300) });
+        expect(ids(applyFilters([ranged, minLong], strokeFilter('>=', 200, 'exclude')))).toEqual(['min_long']);
+      });
+    });
+  }
+
+  it('mixed catalogue: >= 200 keeps in-range and no-min rows, in input order', () => {
+    const catalogue = [
+      row({ id: 'la_in', type: 'linear_actuator', stroke: mm(800), min_stroke: mm(100) }),
+      row({ id: 'la_min_long', type: 'linear_actuator', stroke: mm(800), min_stroke: mm(300) }),
+      row({ id: 'ec_no_min', type: 'electric_cylinder', stroke: mm(400) }),
+      row({ id: 'ec_short', type: 'electric_cylinder', stroke: mm(150), min_stroke: mm(50) }),
+      row({ id: 'ec_in', type: 'electric_cylinder', stroke: mm(200), min_stroke: mm(200) }),
+    ];
+    expect(ids(applyFilters(catalogue, strokeFilter('>=', 200)))).toEqual(['la_in', 'ec_no_min', 'ec_in']);
+  });
+});
+
+describe('stroke range curated attributes', () => {
+  for (const [type, attrs] of [
+    ['linear_actuator', getLinearActuatorAttributes()],
+    ['electric_cylinder', getElectricCylinderAttributes()],
+  ] as const) {
+    it(`${type} lists Min Stroke and Stroke Increment (mm, not default-visible)`, () => {
+      const minStroke = attrs.find(a => a.key === 'min_stroke');
+      const increment = attrs.find(a => a.key === 'stroke_increment');
+      expect(minStroke).toBeDefined();
+      expect(increment).toBeDefined();
+      expect(minStroke?.displayName).toBe('Min Stroke');
+      expect(increment?.displayName).toBe('Stroke Increment');
+      expect(minStroke?.unit).toBe('mm');
+      expect(increment?.unit).toBe('mm');
+      expect(minStroke?.defaultVisible).toBeFalsy();
+      expect(increment?.defaultVisible).toBeFalsy();
+      expect(minStroke?.applicableTypes).toContain(type);
+      expect(increment?.applicableTypes).toContain(type);
+      // stroke itself stays the visible max-stroke column.
+      expect(attrs.find(a => a.key === 'stroke')?.defaultVisible).toBe(true);
+    });
+
+    it(`${type} attribute set via getAttributesForType includes the new keys`, () => {
+      const keys = getAttributesForType(type).map(a => a.key);
+      expect(keys).toContain('min_stroke');
+      expect(keys).toContain('stroke_increment');
+    });
+  }
 });

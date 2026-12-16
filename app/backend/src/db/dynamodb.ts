@@ -164,17 +164,24 @@ export class DynamoDBService {
       const safePrefix = pkPrefix?.replace(/\r|\n/g, '');
       console.log(`[DynamoDB] Scanning for items where ${safeLog(safeAttr)} = ${safeLog(safeVal)}${safePrefix ? ` (PK starts with ${safeLog(safePrefix)})` : ''}`);
       
-      const scanResult = await this.client.send(
-        new ScanCommand({
-          TableName: this.tableName,
-          FilterExpression: `#attr = :val`,
-          ExpressionAttributeNames: { '#attr': attributeName },
-          ExpressionAttributeValues: marshall({ ':val': attributeValue }),
-          ProjectionExpression: 'PK, SK',
-        })
-      );
-
-      let items = scanResult.Items || [];
+      // A Scan applies the filter after reading at most 1 MB per page, so
+      // matches can sit on any page; follow LastEvaluatedKey to the end.
+      let items: NonNullable<ScanCommandOutput['Items']> = [];
+      let startKey: ScanCommandOutput['LastEvaluatedKey'] = undefined;
+      do {
+        const scanResult: ScanCommandOutput = await this.client.send(
+          new ScanCommand({
+            TableName: this.tableName,
+            FilterExpression: `#attr = :val`,
+            ExpressionAttributeNames: { '#attr': attributeName },
+            ExpressionAttributeValues: marshall({ ':val': attributeValue }),
+            ProjectionExpression: 'PK, SK',
+            ExclusiveStartKey: startKey,
+          })
+        );
+        items = items.concat(scanResult.Items || []);
+        startKey = scanResult.LastEvaluatedKey;
+      } while (startKey);
 
       // Filter by PK prefix if specified (to avoid deleting Datasheets when targeting Products)
       if (pkPrefix) {

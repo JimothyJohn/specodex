@@ -80,7 +80,11 @@ router.get('/', async (req: Request, res: Response): Promise<void> => {
       count: result.count,
     });
   } catch (error) {
-    console.error('[search] Error:', error);
+    // parseWhere/parseSort embed the raw user expression in their Error
+    // message; strip CR/LF inline (CodeQL js/log-injection barrier) so a
+    // crafted `where` can't forge log lines. Stack is intentionally dropped.
+    const safeErr = String(error instanceof Error ? error.message : error).replace(/\r|\n/g, '');
+    console.error(`[search] Error: ${safeErr}`);
     res.status(500).json({
       success: false,
       error: 'Search failed',

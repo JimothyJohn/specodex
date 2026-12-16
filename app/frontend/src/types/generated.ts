@@ -675,6 +675,14 @@ export interface ElectricCylinder {
    */
   stroke?: ValueUnit | null;
   /**
+   * Shortest orderable stroke of the series (e.g., in mm); the stroke is configurable anywhere from min_stroke to stroke
+   */
+  min_stroke?: ValueUnit | null;
+  /**
+   * Step between orderable strokes (e.g., 50 mm), when the vendor prints one
+   */
+  stroke_increment?: ValueUnit | null;
+  /**
    * Maximum push/extend force (e.g., in N)
    */
   max_push_force?: ValueUnit | null;
@@ -1375,6 +1383,14 @@ export interface LinearActuator {
    */
   stroke?: ValueUnit | null;
   /**
+   * Shortest orderable stroke of the series (e.g., in mm); the stroke is configurable anywhere from min_stroke to stroke
+   */
+  min_stroke?: ValueUnit | null;
+  /**
+   * Step between orderable strokes (e.g., 50 mm), when the vendor prints one
+   */
+  stroke_increment?: ValueUnit | null;
+  /**
    * Maximum payload mass the carriage can move (e.g., in kg)
    */
   max_work_load?: ValueUnit | null;
@@ -1399,7 +1415,7 @@ export interface LinearActuator {
    */
   max_linear_speed?: ValueUnit | null;
   /**
-   * Maximum linear acceleration (e.g., in mm/s²)
+   * Maximum linear acceleration (e.g., in m/s² or G)
    */
   max_acceleration?: ValueUnit | null;
   /**

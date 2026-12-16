@@ -16,7 +16,14 @@ The one-line rules in `CLAUDE.md` and the global `~/.claude/rules/cloud-security
 
 ## The chain
 
-`.github/workflows/ci.yml`: `test-python`, `test-integration`, `test-backend`, `test-frontend`, `test-deploy-build`, `test-codegen` → `deploy-staging` (push to `dev` or `master`; `environment: staging`) → `smoke-staging` → `deploy-prod` (`master` only; `environment: production`, JimothyJohn the only required reviewer) → `smoke-prod`. PRs into either branch run tests only. `./Quickstart verify` mirrors the test jobs; its `deploy-build` stage is the AWS-free half of Deploy Staging (workspace install, public frontend build, Lambda bundle with a fresh lockfile resolve, Python bundle, `cdk synth` with a placeholder account).
+`.github/workflows/ci.yml`, one deploy target per branch on the line `dev` → `staging` → `master`: every push and PR runs `test-python`, `test-integration`, `test-backend`, `test-frontend`, `test-deploy-build`, `test-codegen`. A push to `staging` then runs `deploy-staging` (`environment: staging`) → `smoke-staging`; a push to `master` runs `deploy-prod` (`environment: production`, JimothyJohn the only required reviewer) → `smoke-prod`. `dev` deploys nothing. `deploy-prod` also needs `staging-proof`: master HEAD's tree must equal the tree of a `staging` commit whose pipeline run succeeded. A red staging run turned green by "Re-run failed jobs" counts, so re-run it rather than pushing a new commit. Break-glass is a `workflow_dispatch` with `skip_staging_proof: true`, still behind the production approval; after one, back-merge `master` → `staging` → `dev` by PR, or the next prod deploy fails the proof. `staging-catchup.yml` dispatches the pipeline on a `staging` head that a bot merge left without a run. `./Quickstart verify` mirrors the test jobs; its `deploy-build` stage is the AWS-free half of Deploy Staging (workspace install, public frontend build, Lambda bundle with a fresh lockfile resolve, Python bundle, `cdk synth` with a placeholder account — which synths without the custom domain, because the zone lookup is cached per real account only).
+
+## Staging: domain and access gate
+
+- **Host:** https://staging.specodex.advin.io (zone `advin.io`). The default lives in `cli/quickstart.py:STAGING_DOMAIN`, so a local `./Quickstart deploy --stage staging` keeps the alias. No `CERTIFICATE_ARN`: the Frontend stack creates a DNS-validated certificate (`ManagedSiteCertificate`); prod still pins its ARN.
+- **Gate:** `app/infrastructure/lib/edge/staging-gate.ts` — a viewer-request CloudFront Function on every behavior, reading a KeyValueStore. On by default for `STAGE=staging` only (`STAGE_GATE_ENABLED` overrides). Browser: Basic login (`specodex` / password in SSM `/datasheetminer/staging/gate-login`), which sets a 30-day `specodex_gate` cookie. Scripts and CI: send `Cookie: specodex_gate=<token>`; the token is SSM `/datasheetminer/staging/gate-token` and the Actions secret `STAGING_GATE_TOKEN`. `./Quickstart smoke|staging|wait-health` pick it up from `STAGING_GATE_TOKEN`.
+- **Seed / rotate:** `uv run --with "botocore[crt]" python scripts/staging_gate_seed.py [--rotate]` writes SSM, the KVS and the Actions secret, then checks 401 without / 200 with the cookie. An unseeded store fails closed (every request 401). KVS writes took ~85 s to reach the function runtime when measured.
+- **Not covered by the gate:** the API Gateway `execute-api` URL behind CloudFront is still directly reachable, as on prod.
 
 **Green PR ≠ green `dev`: the deploy build is a fresh resolve.** Deploy Staging builds the backend Lambda bundle by writing a devDependencies-free manifest into `app/backend/dist/` (`cli/quickstart.py:lambda_bundle_manifest`) and running a fresh, non-workspace `npm install --package-lock-only` there, then `npx cdk deploy` via ts-node. Two things the workspace lockfile hides have broken it post-merge: a devDependency peer-range conflict (typescript 7 vs `@typescript-eslint`) and a `typescript` major that drops the JS compiler API ts-node needs — `app/infrastructure` runs ts-node against `@typescript/typescript6` (`cdk.json` sets `TS_NODE_COMPILER`), so that package must stay a JS-API compiler. Both fail at PR time via `tests/integration/test_deploy_readiness.py::TestLambdaBundleResolves` and `::TestInfrastructureBuild`; if you touch the bundle step or the infra toolchain, extend those tests rather than waiting for the `dev` run.
 
@@ -24,7 +31,7 @@ The one-line rules in `CLAUDE.md` and the global `~/.claude/rules/cloud-security
 
 After `./Quickstart deploy --stage <stage>` returns, confirm the stack is live before closing the loop. `./Quickstart smoke <URL>` runs the full `tests/post_deploy/` suite; the ad-hoc checks below are for a single misbehaving endpoint.
 
-**URLs per stage.** Prod is the custom domain; staging/dev come from the Frontend stack's `CloudFrontUrl` output:
+**URLs per stage.** Prod is https://www.specodex.com, staging is https://staging.specodex.advin.io (gated, above); either also has the Frontend stack's `CloudFrontUrl` output:
 
     # staging / dev
     aws cloudformation describe-stacks \
@@ -47,6 +54,8 @@ After `./Quickstart deploy --stage <stage>` returns, confirm the stack is live b
 **One-shot smoke:**
 
     ./Quickstart smoke https://www.specodex.com          # prod
+    STAGING_GATE_TOKEN=$(aws ssm get-parameter --name /datasheetminer/staging/gate-token \
+      --with-decryption --query Parameter.Value --output text) \
     ./Quickstart smoke "$(aws cloudformation describe-stacks \
       --stack-name DatasheetMiner-Staging-Frontend \
       --query 'Stacks[0].Outputs[?OutputKey==`CloudFrontUrl`].OutputValue' \

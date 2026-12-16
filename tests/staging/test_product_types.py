@@ -11,9 +11,11 @@ Run: API_BASE_URL=http://localhost:3001 uv run pytest tests/staging/test_product
 
 import json
 import os
+import sys
+from contextlib import contextmanager
 import pytest
 from urllib.error import HTTPError
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -44,6 +46,91 @@ def api_request(
             return e.code, json.loads(text)
         except json.JSONDecodeError:
             return e.code, None
+
+
+def _find_product_ids(part_number: str) -> list[tuple[str, str]]:
+    """(product_id, product_type) of every row whose part_number matches exactly."""
+    status, body = api_request(
+        "GET", f"/api/v1/search?{urlencode({'q': part_number, 'limit': 50})}"
+    )
+    assert status == 200, f"search for {part_number} failed: {status} {body}"
+    return [
+        (r["product_id"], r["product_type"])
+        for r in body["data"]
+        if r.get("part_number") == part_number
+    ]
+
+
+@contextmanager
+def cleanup_product(part_number: str):
+    """Delete every row created under ``part_number`` when the block exits.
+
+    Runs even if an assertion inside the block fails. On a clean block at least
+    one row must be found and every delete must succeed, and a follow-up search
+    must no longer return the part number. If the block already failed, a
+    cleanup problem is reported to stderr instead of masking the original
+    failure.
+    """
+    try:
+        yield
+    finally:
+        failing = sys.exc_info()[0] is not None
+        try:
+            found = _find_product_ids(part_number)
+            for pid, ptype in found:
+                path = f"/api/products/{quote(pid, safe='')}?type={ptype}"
+                status, body = api_request("DELETE", path)
+                if not failing:
+                    assert status == 200, f"delete {pid} failed: {status} {body}"
+            if not failing:
+                assert found, f"{part_number} was not found, nothing to delete"
+                assert _find_product_ids(part_number) == [], (
+                    f"{part_number} still present after delete"
+                )
+        except Exception as exc:
+            if not failing:
+                raise
+            print(f"CLEANUP LEAK: {part_number}: {exc!r}", file=sys.stderr)
+
+
+@contextmanager
+def cleanup_datasheet(url: str, product_type: str):
+    """Delete the datasheet created for ``url`` when the block exits.
+
+    The id is not known until POST returns, so the block receives a dict that
+    the test fills with ``id`` on 201. Runs even if an assertion fails; falls
+    back to looking the row up by URL so a failure after create still cleans up.
+    """
+    state: dict = {}
+    try:
+        yield state
+    finally:
+        failing = sys.exc_info()[0] is not None
+        ds_id = state.get("id")
+        if ds_id is None:
+            _, listing = api_request("GET", "/api/datasheets")
+            for row in (listing or {}).get("data", []):
+                if row.get("url") == url:
+                    ds_id = row.get("datasheet_id")
+        if ds_id is not None:
+            path = f"/api/datasheets/{quote(ds_id, safe='')}?type={product_type}"
+            status, body = api_request("DELETE", path)
+            if failing:
+                if status != 200:
+                    print(
+                        f"CLEANUP LEAK: DELETE {path} -> {status} {body}",
+                        file=sys.stderr,
+                    )
+            else:
+                assert status == 200, (
+                    f"delete datasheet {ds_id} failed: {status} {body}"
+                )
+                status, body = api_request("GET", "/api/datasheets")
+                assert status == 200
+                assert all(
+                    r.get("datasheet_id") != ds_id and r.get("url") != url
+                    for r in body["data"]
+                ), f"datasheet {ds_id} still listed after delete"
 
 
 def _server_mode() -> str:
@@ -179,15 +266,17 @@ class TestCRUDLifecycle:
     @requires_admin
     @pytest.mark.parametrize("product_type", HARDWARE_TYPES)
     def test_create_product(self, product_type: str):
+        part_number = f"E2E-{uuid4().hex[:8]}"
         product = {
             "product_type": product_type,
             "product_name": f"E2E Test {product_type}",
             "manufacturer": "E2ETestCorp",
-            "part_number": f"E2E-{uuid4().hex[:8]}",
+            "part_number": part_number,
         }
-        status, body = api_request("POST", "/api/products", product)
-        assert status == 201, f"Failed to create {product_type}: {body}"
-        assert body["success"] is True
+        with cleanup_product(part_number):
+            status, body = api_request("POST", "/api/products", product)
+            assert status == 201, f"Failed to create {product_type}: {body}"
+            assert body["success"] is True
 
 
 # =================== Summary Endpoint ===================
@@ -221,13 +310,16 @@ class TestDatasheetsEndpoint:
 
     @requires_admin
     def test_create_datasheet(self):
+        url = f"https://example.com/e2e-{uuid4().hex[:8]}.pdf"
         ds = {
-            "url": f"https://example.com/e2e-{uuid4().hex[:8]}.pdf",
+            "url": url,
             "product_type": "motor",
             "product_name": "E2E Test Datasheet",
         }
-        status, body = api_request("POST", "/api/datasheets", ds)
-        assert status in (201, 409)  # 409 if URL already exists
+        with cleanup_datasheet(url, "motor") as created:
+            status, body = api_request("POST", "/api/datasheets", ds)
+            assert status == 201, f"Failed to create datasheet: {body}"
+            created["id"] = body["data"]["datasheet_id"]
 
 
 # =================== OpenAPI Spec ===================

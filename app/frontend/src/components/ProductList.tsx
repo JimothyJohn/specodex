@@ -2,7 +2,7 @@
  * Product list component with advanced filtering and sorting
  */
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useState, useEffect, useMemo, useRef } from 'react';
 import { useApp, isUnitSystem } from '../context/AppContext';
 import { UnitSystem } from '../utils/unitConversion';
 import { ProductType, Product } from '../types/models';
@@ -33,6 +33,13 @@ import FeedbackModal from './ui/FeedbackModal';
 import { ProgressBar } from './ui/ProgressBar';
 import type { FeedbackCategory } from '../utils/feedback';
 import { ADJACENT_TYPES, BuildSlot, check as compatCheck } from '../utils/compat';
+import { useIsNarrow } from '../utils/useIsNarrow';
+import TypeTiles from './TypeTiles';
+import MobileProductCards, { orderCardSpecs } from './MobileProductCards';
+import MobileFilterSheet from './MobileFilterSheet';
+import { isPlaceholder } from '../utils/sanitize';
+import { groupBySeries, SERIES_GROUPED_TYPES, type SeriesGroup } from '../utils/seriesGroups';
+import './SeriesRollup.css';
 
 /**
  * The state slices ProductList resets when the user picks a new product
@@ -163,6 +170,11 @@ export default function ProductList() {
   // (the one commercial surface that survived the 2026-07-24 removal:
   // registry facts are citation-required, unlike the per-product data).
   const [vendorDrawerFor, setVendorDrawerFor] = useState<string | null>(null);
+  // Phone widths swap the spec table for cards and move the per-column
+  // filter controls into a full-screen sheet (the table is ~3x wider
+  // than a phone and its filters live in the column headers).
+  const isNarrow = useIsNarrow();
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
   // Both densities use infinite scroll; the reveal step is
   // density-driven (compact rows are shorter, so a step has to be
   // bigger to outrun the viewport). The discrete cozy pager retired
@@ -467,6 +479,29 @@ export default function ProductList() {
     [filteredProducts, sorts]
   );
 
+  // Series rollup (todo/ACTUATOR_OPTIONS.md P1): configurable actuators
+  // open collapsed by (manufacturer, series). Groups are built from the
+  // already-filtered, already-sorted rows, so a series appears only when
+  // one of its variants meets every filter, and it sorts by its best
+  // variant. The narrow card view stays flat.
+  const seriesGrouping = !isNarrow && !!productType && SERIES_GROUPED_TYPES.has(productType);
+  const seriesGroups = useMemo(
+    () => (seriesGrouping ? groupBySeries(displayProducts) : []),
+    [seriesGrouping, displayProducts],
+  );
+  const [expandedSeries, setExpandedSeries] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    setExpandedSeries(new Set());
+  }, [productType]);
+  const toggleSeries = (key: string) => {
+    setExpandedSeries(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
   const listBody = resolveListBody({
     productType,
     loading,
@@ -476,13 +511,20 @@ export default function ProductList() {
 
   // Infinite-scroll window: reveal the first step, grow by another
   // step each time the sentinel nears the viewport.
+  // Grouped views window over series, not rows.
   const windowSize = itemsPerPage + revealedRows;
   const paginatedProducts = useMemo(
     () => displayProducts.slice(0, windowSize),
     [displayProducts, windowSize]
   );
+  const paginatedGroups = useMemo(
+    () => seriesGroups.slice(0, windowSize),
+    [seriesGroups, windowSize]
+  );
+  const windowedCount = seriesGrouping ? paginatedGroups.length : paginatedProducts.length;
+  const windowTotal = seriesGrouping ? seriesGroups.length : displayProducts.length;
 
-  const hasMoreRows = windowSize < displayProducts.length;
+  const hasMoreRows = windowSize < windowTotal;
 
   // Reset the window when the data shape changes underneath us.
   // `rowDensity`/`itemsPerPage` are in the dep list because flipping
@@ -513,7 +555,7 @@ export default function ProductList() {
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMoreRows, itemsPerPage, paginatedProducts.length]);
+  }, [hasMoreRows, itemsPerPage, windowedCount]);
 
   // Extract just the numeric value from a spec (no unit). Converts
   // through the supplied unit system so a column's per-column unit
@@ -696,6 +738,14 @@ export default function ProductList() {
     };
   });
 
+  // Card specs: whatever the user is filtering / sorting on leads, then
+  // the table's own column order.
+  const cardSpecs = orderCardSpecs(visibleColumnAttributes, [
+    ...filters.filter(f => f.value !== undefined).map(f => f.attribute),
+    ...sorts.map(s => s.attribute),
+  ], columnAttributes);
+  const activeRuleCount = filters.filter(f => f.value !== undefined).length + sorts.length;
+
   const handleProductClick = (product: Product, event: React.MouseEvent) => {
     setClickPosition({ x: event.clientX, y: event.clientY });
     setSelectedProduct(product);
@@ -806,6 +856,175 @@ export default function ProductList() {
 
 
 
+  // One results-table row per product. Grouped views render variants of
+  // an expanded series through this too (extraClass marks them).
+  const renderProductRow = (product: Product, extraClass = '') => (
+    <div
+      key={product.product_id}
+      className={`product-card-minimal${extraClass}`}
+      onClick={(e) => handleProductClick(product, e)}
+    >
+      {/* Product info - first grid cell. Part number is plain
+          text; clicking the row opens the detail modal, which
+          hosts the (intentionally singular) datasheet link. */}
+      <div className="product-card-info">
+        <div className="product-info-part">
+          {product.part_number || 'N/A'}
+        </div>
+      </div>
+
+      {/* Gear ratio cell — '—' for direct drive, 'N:1'
+          otherwise. */}
+      {showGearColumn && (() => {
+        const r = gearMap.get(product.product_id) ?? 1;
+        return (
+          <div className="spec-header-item computed-cell">
+            <div className="spec-header-value">{r === 1 ? '—' : `${r}:1`}</div>
+          </div>
+        );
+      })()}
+
+      {/* Spec values - each as a direct grid cell. Unit
+          conversion uses the per-column override so a column
+          flipped to imperial doesn't drag its neighbors. */}
+      {columns.map(({ key: attrKey, unitSystem: cellSys, filter, sort, sortIndex, hasFilterValue }) => {
+        const productValue = (product as any)[attrKey];
+        const numericValue = extractNumericOnly(productValue, cellSys);
+        const proximityColor = getProximityColor(filter, attrKey, productValue);
+        const hasProximityColor = !!proximityColor;
+        const sortColor = !hasProximityColor
+          ? getSortGradientColor(sort, attrKey, productValue)
+          : '';
+        const cellColor = proximityColor || sortColor || undefined;
+
+        return (
+          <div
+            key={`default-value-${attrKey}`}
+            className={`spec-header-item ${
+              !hasProximityColor && hasFilterValue ? 'spec-header-item-filtered' :
+              !hasProximityColor && sortIndex !== -1 ? 'spec-header-item-sorted' : ''
+            }`}
+            style={{
+              backgroundColor: cellColor
+            }}
+          >
+            <div className="spec-header-value">
+              {attrKey === 'manufacturer' && typeof productValue === 'string' && productValue ? (
+                /* Manufacturer opens the vendor-facts drawer;
+                   stopPropagation keeps the row's detail
+                   modal from opening underneath. */
+                <Tooltip content={`Vendor facts for ${productValue}`}>
+                  <button
+                    type="button"
+                    className="vendor-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setVendorDrawerFor(productValue);
+                    }}
+                  >
+                    {productValue}
+                  </button>
+                </Tooltip>
+              ) : (
+                numericValue || formatValue(productValue, 0, 5, cellSys)
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+    </div>
+  );
+
+  // Collapsed series row: identity cell with the expand toggle, then per
+  // column the single shared value or the low-high span across the
+  // matching variants. Clicking anywhere on it toggles; it never opens
+  // the detail modal.
+  const renderSeriesGroup = (g: SeriesGroup<Product>) => {
+    const expanded = expandedSeries.has(g.key);
+    const n = g.variants.length;
+    return (
+      <Fragment key={g.key}>
+        <div
+          className={`product-series-row${expanded ? ' expanded' : ''}`}
+          onClick={() => toggleSeries(g.key)}
+        >
+          <div className="product-card-info">
+            <div className="product-info-part product-series-identity">
+              <button
+                type="button"
+                className="product-series-toggle"
+                aria-expanded={expanded}
+                aria-label={`${expanded ? 'Collapse' : 'Expand'} ${g.series} series`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleSeries(g.key);
+                }}
+              >
+                {expanded ? '▾' : '▸'}
+              </button>
+              <span className="product-series-name">{g.series}</span>
+              <span className="product-series-count">{n} variants</span>
+            </div>
+          </div>
+          {showGearColumn && (
+            <div className="spec-header-item computed-cell">
+              <div className="spec-header-value" />
+            </div>
+          )}
+          {columns.map(({ key: attrKey, unitSystem: cellSys }) => (
+            <div key={`series-${attrKey}`} className="spec-header-item">
+              <div className="spec-header-value">
+                {seriesCellText(g.variants, attrKey, cellSys)}
+              </div>
+            </div>
+          ))}
+        </div>
+        {expanded && g.variants.map(v => renderProductRow(v, ' product-series-variant'))}
+      </Fragment>
+    );
+  };
+
+  // A spec cell for a collapsed series: the shared display value when
+  // every variant that has one agrees, else the numeric low-high span
+  // (in the column's unit system), else "varies" when units or kinds mix.
+  const seriesCellText = (variants: Product[], attrKey: string, sys: UnitSystem): string => {
+    const shown = new Set<string>();
+    const nums: number[] = [];
+    const units = new Set<string>();
+    let nonNumeric = false;
+    for (const v of variants) {
+      const raw = (v as any)[attrKey];
+      // Missing, placeholder ("N/A") and value-less stubs ({value: null})
+      // don't count, so one blank variant can't turn a span into "varies".
+      if (raw === '' || isPlaceholder(raw)) continue;
+      if (typeof raw === 'object' && !Array.isArray(raw)
+          && (raw.value === null || raw.value === undefined)
+          && (raw.min === null || raw.min === undefined)
+          && (raw.max === null || raw.max === undefined)) continue;
+      shown.add((extractNumericOnly(raw, sys) || formatValue(raw, 0, 5, sys)).trim());
+      if (typeof raw === 'number') {
+        nums.push(raw);
+      } else if (raw && typeof raw === 'object' && typeof raw.value === 'number') {
+        const c = 'unit' in raw ? convertValueUnit(raw, sys) : raw;
+        nums.push(c.value);
+        units.add(String(c.unit ?? ''));
+      } else if (raw && typeof raw === 'object' && (typeof raw.min === 'number' || typeof raw.max === 'number')) {
+        const c = 'unit' in raw ? convertMinMaxUnit(raw, sys) : raw;
+        if (typeof c.min === 'number') nums.push(c.min);
+        if (typeof c.max === 'number') nums.push(c.max);
+        units.add(String(c.unit ?? ''));
+      } else {
+        nonNumeric = true;
+      }
+    }
+    if (shown.size <= 1) return shown.values().next().value ?? '';
+    if (!nonNumeric && nums.length > 0 && units.size <= 1) {
+      return formatRange(Math.min(...nums), Math.max(...nums));
+    }
+    return 'varies';
+  };
+
   return (
     <div className="page-products-layout">
       <main className="results-main">
@@ -889,6 +1108,15 @@ export default function ProductList() {
                 </button>
               </Tooltip>
             )}
+            {isNarrow && productType && products.length > 0 && (
+              <button
+                type="button"
+                className="mobile-filter-btn"
+                onClick={() => setFilterSheetOpen(true)}
+              >
+                Filter &amp; sort{activeRuleCount > 0 ? ` (${activeRuleCount})` : ''}
+              </button>
+            )}
             {filters.length > 0 && (
               <Tooltip content="Clear all filters and sorts">
                 <button
@@ -930,7 +1158,8 @@ export default function ProductList() {
           /* Nothing to show at all. The filters-eliminated-everything
              case is NOT here on purpose — it renders inside the grid
              below so the column headers (the filter controls) survive. */
-          <div className="empty-state-minimal">
+          <div className="start-screen">
+          <div className={`empty-state-minimal${listBody === 'pick-type' ? ' with-tiles' : ''}`}>
             <p>
               {listBody === 'pick-type'
                 ? 'Select a product type to begin'
@@ -953,6 +1182,13 @@ export default function ProductList() {
                 </button>
               </div>
             )}
+          </div>
+          {listBody === 'pick-type' && (
+            <TypeTiles
+              categories={categories}
+              onPick={(type) => handleProductTypeChange(type as ProductType)}
+            />
+          )}
           </div>
         ) : (
           <>
@@ -1004,6 +1240,15 @@ export default function ProductList() {
               </div>
             )}
             <div className="product-grid-scroll">
+            {isNarrow ? (
+              <MobileProductCards
+                products={paginatedProducts}
+                specs={cardSpecs.ordered}
+                priorityCount={cardSpecs.priorityCount}
+                unitSystemFor={unitSystemFor}
+                onOpen={handleProductClick}
+              />
+            ) : (
             <div className={`product-grid density-${rowDensity}`}>
             {/* Column headers */}
             <div className="product-grid-headers">
@@ -1086,84 +1331,12 @@ export default function ProductList() {
               })}
             </div>
 
-              {paginatedProducts.map((product) => (
-                <div
-                  key={product.product_id}
-                  className="product-card-minimal"
-                  onClick={(e) => handleProductClick(product, e)}
-                >
-                  {/* Product info - first grid cell. Part number is plain
-                      text; clicking the row opens the detail modal, which
-                      hosts the (intentionally singular) datasheet link. */}
-                  <div className="product-card-info">
-                    <div className="product-info-part">
-                      {product.part_number || 'N/A'}
-                    </div>
-                  </div>
-
-                  {/* Gear ratio cell — '—' for direct drive, 'N:1'
-                      otherwise. */}
-                  {showGearColumn && (() => {
-                    const r = gearMap.get(product.product_id) ?? 1;
-                    return (
-                      <div className="spec-header-item computed-cell">
-                        <div className="spec-header-value">{r === 1 ? '—' : `${r}:1`}</div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Spec values - each as a direct grid cell. Unit
-                      conversion uses the per-column override so a column
-                      flipped to imperial doesn't drag its neighbors. */}
-                  {columns.map(({ key: attrKey, unitSystem: cellSys, filter, sort, sortIndex, hasFilterValue }) => {
-                    const productValue = (product as any)[attrKey];
-                    const numericValue = extractNumericOnly(productValue, cellSys);
-                    const proximityColor = getProximityColor(filter, attrKey, productValue);
-                    const hasProximityColor = !!proximityColor;
-                    const sortColor = !hasProximityColor
-                      ? getSortGradientColor(sort, attrKey, productValue)
-                      : '';
-                    const cellColor = proximityColor || sortColor || undefined;
-
-                    return (
-                      <div
-                        key={`default-value-${attrKey}`}
-                        className={`spec-header-item ${
-                          !hasProximityColor && hasFilterValue ? 'spec-header-item-filtered' :
-                          !hasProximityColor && sortIndex !== -1 ? 'spec-header-item-sorted' : ''
-                        }`}
-                        style={{
-                          backgroundColor: cellColor
-                        }}
-                      >
-                        <div className="spec-header-value">
-                          {attrKey === 'manufacturer' && typeof productValue === 'string' && productValue ? (
-                            /* Manufacturer opens the vendor-facts drawer;
-                               stopPropagation keeps the row's detail
-                               modal from opening underneath. */
-                            <Tooltip content={`Vendor facts for ${productValue}`}>
-                              <button
-                                type="button"
-                                className="vendor-link"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setVendorDrawerFor(productValue);
-                                }}
-                              >
-                                {productValue}
-                              </button>
-                            </Tooltip>
-                          ) : (
-                            numericValue || formatValue(productValue, 0, 5, cellSys)
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-
-                </div>
-              ))}
+              {seriesGrouping
+                ? paginatedGroups.map(g =>
+                    g.variants.length === 1 ? renderProductRow(g.variants[0]) : renderSeriesGroup(g))
+                : paginatedProducts.map(product => renderProductRow(product))}
             </div>
+            )}
 
             {listBody === 'no-match' && (
               /* Filters eliminated every row. Headers above stay mounted
@@ -1211,11 +1384,11 @@ export default function ProductList() {
             >
               {hasMoreRows ? (
                 <span className="infinite-scroll-status">
-                  Loading more… ({paginatedProducts.length} of {displayProducts.length})
+                  Loading more… ({windowedCount} of {windowTotal}{seriesGrouping ? ' rows' : ''})
                 </span>
               ) : displayProducts.length > 0 ? (
                 <span className="infinite-scroll-status">
-                  End of {displayProducts.length} results
+                  End of {displayProducts.length} results{seriesGrouping ? ` in ${seriesGroups.length} rows` : ''}
                 </span>
               ) : null}
             </div>
@@ -1249,6 +1422,19 @@ export default function ProductList() {
         isOpen={showColumnSelector}
         anchorElement={addColumnBtnRef}
         cursorPosition={columnSelectorCursor}
+      />
+
+      <MobileFilterSheet
+        open={isNarrow && filterSheetOpen}
+        onClose={() => setFilterSheetOpen(false)}
+        attributes={visibleColumnAttributes}
+        allAttributes={columnAttributes}
+        products={gearedSource}
+        filters={filters}
+        sorts={sorts}
+        matchCount={filteredProducts.length}
+        onFiltersChange={(update) => setFilters(update)}
+        onSortsChange={setSorts}
       />
 
       <FeedbackModal

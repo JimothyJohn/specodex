@@ -18,11 +18,19 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Annotated, Any, List, Literal, Optional
+from typing import Annotated, Any, Callable, List, Literal, Optional
 
 from pydantic import BaseModel, BeforeValidator, model_validator
 
-from specodex.units import INERTIA_UNIT_STRINGS, normalize_unit_value
+from specodex.units import (
+    INERTIA_UNIT_STRINGS,
+    LENGTH_TO_MM,
+    LINEAR_ACCEL_TO_M_S2,
+    LINEAR_SPEED_TO_MM_S,
+    SCREW_LEAD_TO_MM,
+    convert_field_unit,
+    normalize_unit_value,
+)
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -365,6 +373,16 @@ def _coerce_dict_to_min_max_unit_dict(d: dict) -> Optional[dict]:
 # ---------------------------------------------------------------------------
 
 
+def _canonical_micro(unit: str) -> str:
+    """Spell the micro prefix as Greek mu (U+03BC), the form the unit tables use.
+
+    PDFs and Gemini usually emit the MICRO SIGN (U+00B5), which the family sets
+    and ``units.UNIT_CONVERSIONS`` don't list, so 'µm' / 'µA' values were dropped.
+    A targeted replace, not NFKC: NFKC would also flatten '²' in 'm/s²'.
+    """
+    return unit.replace("µ", "μ")
+
+
 class ValueUnit(BaseModel):
     """A numeric value paired with a unit — the canonical scalar spec shape.
 
@@ -403,6 +421,7 @@ class ValueUnit(BaseModel):
 
     @model_validator(mode="after")
     def _normalize_unit(self) -> "ValueUnit":
+        self.unit = _canonical_micro(self.unit)
         new_value, new_unit = normalize_unit_value(self.value, self.unit)
         if new_value != self.value:
             self.value = new_value
@@ -449,6 +468,7 @@ class MinMaxUnit(BaseModel):
     def _normalize_unit(self) -> "MinMaxUnit":
         if self.min is None and self.max is None:
             raise ValueError("MinMaxUnit must have at least one of min or max")
+        self.unit = _canonical_micro(self.unit)
         canonical_unit = self.unit
         if self.min is not None:
             new_min, canonical_unit = normalize_unit_value(self.min, self.unit)
@@ -473,6 +493,7 @@ def _coerce_ip_rating(v: Any) -> Any:
 
     Accepts:
         int  54              → 54
+        Decimal("54")        → 54 (DynamoDB read paths; non-integral → None)
         str  "54"            → 54
         str  "IP54" / "ip54" → 54
         dict {"value": 54}   → 54 (legacy TS serialisation)
@@ -487,6 +508,12 @@ def _coerce_ip_rating(v: Any) -> Any:
         return None
     if isinstance(v, int):
         return v
+    # DynamoDB returns every number as Decimal; without this a read →
+    # write round-trip (admin promote) silently erases the rating.
+    if isinstance(v, Decimal):
+        if v.is_finite() and v == v.to_integral_value():
+            return int(v)
+        return None
     if isinstance(v, str):
         s = v.strip().upper().removeprefix("IP").strip()
         try:
@@ -759,6 +786,59 @@ LenientMinMaxUnit = Annotated[
 ]
 
 
+# --- Converting / filtered generic types --------------------------------------
+#
+# Field-scoped canonicalisation for specs where every spelling has one
+# sensible canonical unit in context (an actuator's stroke is mm, its speed
+# mm/s). The tables live in units.py; the global normalize_unit_value never
+# applies them. Same failure philosophy as above: a value of the wrong
+# quantity degrades the field to None, never raises.
+
+
+def _converting_value_unit(
+    name: str, canonical: str, table: dict[str, float], *, keep_unknown: bool = False
+):
+    """A ValueUnit field that converts every alias in ``table`` to ``canonical``.
+
+    A unit outside the table drops the value (wrong quantity), or passes
+    through unchanged when ``keep_unknown`` (backlash: mm or arcmin).
+    """
+
+    def _coerce(v: Any) -> Any:
+        v = _lenient_value_unit_coerce(v)
+        if v is None:
+            return None
+        converted = convert_field_unit(v.value, v.unit, table, canonical)
+        if converted is None:
+            if keep_unknown:
+                return v
+            logger.warning(
+                "%s field: dropping %s %r (not a %s unit)", name, v.value, v.unit, name
+            )
+            return None
+        return ValueUnit(value=converted[0], unit=converted[1])
+
+    marker = ValueUnitMarker(
+        family=None if keep_unknown else UnitFamily(name, canonical, frozenset(table))
+    )
+    return Annotated[Optional[ValueUnit], BeforeValidator(_coerce), marker]
+
+
+def _filtered_value_unit(name: str, keep: Callable[[str], bool]):
+    """A generic ValueUnit field that drops values whose unit fails ``keep``."""
+
+    def _coerce(v: Any) -> Any:
+        v = _lenient_value_unit_coerce(v)
+        if v is None:
+            return None
+        if not keep(v.unit):
+            logger.warning("%s field: dropping %s %r", name, v.value, v.unit)
+            return None
+        return v
+
+    return Annotated[Optional[ValueUnit], BeforeValidator(_coerce)]
+
+
 # --- Scalar quantity types ---------------------------------------------------
 Voltage = _typed_value_unit(VOLTAGE)
 Current = _typed_value_unit(CURRENT)
@@ -773,6 +853,32 @@ Frequency = _typed_value_unit(FREQUENCY)
 Inertia = _typed_value_unit(INERTIA)
 Resistance = _typed_value_unit(RESISTANCE)
 Inductance = _typed_value_unit(INDUCTANCE)
+
+# --- Field-scoped canonical types (linear motion) -----------------------------
+# Lengths in mm, screw lead in mm, linear speed in mm/s, linear acceleration
+# in m/s². Used on actuator and cylinder specs, where the frontend filters
+# compare bare numbers and so need one unit per field.
+LengthMM = _converting_value_unit("length", "mm", LENGTH_TO_MM)
+LengthMMOrOther = _converting_value_unit(
+    "length", "mm", LENGTH_TO_MM, keep_unknown=True
+)
+ScrewLead = _converting_value_unit("screw_lead", "mm", SCREW_LEAD_TO_MM)
+LinearSpeed = _converting_value_unit("linear_speed", "mm/s", LINEAR_SPEED_TO_MM_S)
+LinearAcceleration = _converting_value_unit(
+    "linear_acceleration", "m/s²", LINEAR_ACCEL_TO_M_S2
+)
+NoiseLevel = _filtered_value_unit(
+    "noise_level", lambda u: u in {"dB", "dBA", "dB(A)", "dB (A)", "dBa"}
+)
+RelativeHumidity = _filtered_value_unit(
+    "humidity", lambda u: u in {"%", "%RH", "% RH", "%rh"}
+)
+# Service life is hours, cycles, km, "million welds"… — open-ended, so only
+# a value carrying a mass/force/torque unit (a misplaced spec) is dropped.
+ServiceLife = _filtered_value_unit(
+    "service_life",
+    lambda u: not (MASS.contains(u) or FORCE.contains(u) or TORQUE.contains(u)),
+)
 
 
 # --- Range quantity types ----------------------------------------------------
