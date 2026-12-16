@@ -1,5 +1,7 @@
 """Tests for the structured ValueUnit / MinMaxUnit classes in models/common.py."""
 
+from decimal import Decimal
+
 import pytest
 
 from specodex.models.common import (
@@ -390,6 +392,18 @@ class TestCoerceIpRating:
 
     def test_bare_dict_becomes_none(self):
         assert _coerce_ip_rating({"unit": "IP"}) is None
+
+    def test_integral_decimal_from_dynamodb(self):
+        assert _coerce_ip_rating(Decimal("66")) == 66
+        assert _coerce_ip_rating(Decimal("20")) == 20
+        assert _coerce_ip_rating(Decimal("69")) == 69
+
+    def test_non_integral_decimal_becomes_none(self):
+        assert _coerce_ip_rating(Decimal("65.5")) is None
+
+    def test_non_finite_decimal_becomes_none(self):
+        for bad in ("NaN", "sNaN", "Infinity", "-Infinity"):
+            assert _coerce_ip_rating(Decimal(bad)) is None
 
 
 @pytest.mark.unit
@@ -849,3 +863,46 @@ class TestMicroSignUnits:
         v = ValueUnit.model_validate(raw)
         assert v.value == 9.8
         assert v.unit == "m/s²"
+
+
+def _dynamo_item(product_type: str) -> dict:
+    """Shape of a row as boto3 returns it: every number is a Decimal."""
+    return {
+        "product_id": "00000000-0000-0000-0000-000000000001",
+        "product_type": product_type,
+        "manufacturer": "Acme",
+        "product_name": "X1",
+        "part_number": "X1-100",
+        "ip_rating": Decimal("66"),
+        "release_year": Decimal("2024"),
+    }
+
+
+@pytest.mark.unit
+class TestIpRatingSurvivesDynamoRoundTrip:
+    """Regression: promote reads rows via the models and writes them back;
+    Decimal ip_rating was silently erased (read back as None)."""
+
+    @pytest.mark.parametrize(
+        "cls_name,ptype",
+        [
+            ("LinearActuator", "linear_actuator"),
+            ("ElectricCylinder", "electric_cylinder"),
+        ],
+    )
+    def test_decimal_ip_rating_survives_validation_and_roundtrip(self, cls_name, ptype):
+        from specodex.models.electric_cylinder import ElectricCylinder
+        from specodex.models.linear_actuator import LinearActuator
+
+        cls = {"LinearActuator": LinearActuator, "ElectricCylinder": ElectricCylinder}[
+            cls_name
+        ]
+        first = cls.model_validate(_dynamo_item(ptype))
+        assert first.ip_rating == 66
+
+        stored = first.model_dump(by_alias=False, exclude_none=True)
+        assert stored["ip_rating"] == 66
+        # Simulate DynamoDB handing the number back as Decimal again.
+        stored["ip_rating"] = Decimal(stored["ip_rating"])
+        second = cls.model_validate(stored)
+        assert second.ip_rating == 66
