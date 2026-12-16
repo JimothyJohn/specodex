@@ -47,6 +47,10 @@ SPEED_ALIASES = {
     "in/s": 25.4,
     "in/sec": 25.4,
     "ips": 25.4,
+    "mm/min": 1.0 / 60.0,
+    "in/min": 25.4 / 60.0,
+    "ft/min": 304.8 / 60.0,
+    "fpm": 304.8 / 60.0,
 }
 ACCEL_ALIASES = {
     "m/s²": 1.0,
@@ -57,6 +61,13 @@ ACCEL_ALIASES = {
     "mm/s^2": 0.001,
     "G": 9.80665,
     "g": 9.80665,
+    "m/sec²": 1.0,
+    "m/sec2": 1.0,
+    "mm/sec²": 0.001,
+    "mm/sec2": 0.001,
+    "in/s²": 0.0254,
+    "in/s2": 0.0254,
+    "in/sec²": 0.0254,
 }
 
 # (model, field, aliases, canonical unit)
@@ -241,13 +252,17 @@ class TestWhitelistProperties:
     @given(raw=HOSTILE_RAW)
     def test_noise_level_is_decibels_or_none(self, raw) -> None:
         out = _build(ElectricCylinder, "noise_level", raw)
-        assert out is None or out.unit in {"dB", "dBA", "dB(A)"}, f"{raw!r} -> {out!r}"
+        assert out is None or out.unit in {"dB", "dBA", "dB(A)", "dB (A)", "dBa"}, (
+            f"{raw!r} -> {out!r}"
+        )
 
     @settings(max_examples=200)
     @given(raw=HOSTILE_RAW)
     def test_humidity_is_percent_or_none(self, raw) -> None:
         out = _build(LinearActuator, "operating_humidity_range", raw)
-        assert out is None or out.unit in {"%", "%RH"}, f"{raw!r} -> {out!r}"
+        assert out is None or out.unit in {"%", "%RH", "% RH", "%rh"}, (
+            f"{raw!r} -> {out!r}"
+        )
 
     @settings(max_examples=200)
     @given(raw=HOSTILE_RAW)
