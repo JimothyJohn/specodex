@@ -662,7 +662,7 @@ export const getElectricCylinderAttributes = (): AttributeMetadata[] => [
   { key: 'peak_current', displayName: 'Peak Current', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'A', defaultVisible: false },
   { key: 'rated_power', displayName: 'Rated Power', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'W', defaultVisible: false },
   { key: 'motor_type', displayName: 'Motor Type', type: 'string', applicableTypes: ['electric_cylinder'] },
-  { key: 'lead_screw_pitch', displayName: 'Lead Screw Pitch', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm/rev', defaultVisible: false },
+  { key: 'lead_screw_pitch', displayName: 'Lead Screw Pitch', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm', defaultVisible: false },
   { key: 'gear_ratio', displayName: 'Gear Ratio', type: 'number', applicableTypes: ['electric_cylinder'] },
   { key: 'backlash', displayName: 'Backlash', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'mm', defaultVisible: false },
   { key: 'max_radial_load', displayName: 'Max Radial Load', type: 'object', applicableTypes: ['electric_cylinder'], nested: true, unit: 'N', defaultVisible: false },

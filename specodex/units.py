@@ -225,6 +225,10 @@ LINEAR_SPEED_TO_MM_S: dict[str, float] = {
     "in/s": 25.4,
     "in/sec": 25.4,
     "ips": 25.4,
+    "mm/min": 1.0 / 60.0,
+    "in/min": 25.4 / 60.0,
+    "ft/min": 304.8 / 60.0,
+    "fpm": 304.8 / 60.0,
 }
 LINEAR_ACCEL_TO_M_S2: dict[str, float] = {
     "m/s²": 1.0,
@@ -233,6 +237,13 @@ LINEAR_ACCEL_TO_M_S2: dict[str, float] = {
     "mm/s²": 1e-3,
     "mm/s2": 1e-3,
     "mm/s^2": 1e-3,
+    "m/sec²": 1.0,
+    "m/sec2": 1.0,
+    "mm/sec²": 1e-3,
+    "mm/sec2": 1e-3,
+    "in/s²": 0.0254,
+    "in/s2": 0.0254,
+    "in/sec²": 0.0254,
     # Standard gravity; "g" is gravity here, not grams — field-scoped.
     "G": 9.80665,
     "g": 9.80665,

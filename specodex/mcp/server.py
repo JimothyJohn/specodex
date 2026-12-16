@@ -37,7 +37,9 @@ Typical flow: specodex_list_product_types → specodex_search_products
 'rated_power:desc') → specodex_get_product for the full record →
 specodex_drives_for_motor / specodex_gearheads_for_motor /
 specodex_check_compatibility to build a kit. Spec values are
-{value, unit} or {min, max, unit} objects; units are as published.
+{value, unit} or {min, max, unit} objects. Linear-actuator and
+electric-cylinder lengths are in mm, linear speed in mm/s and acceleration
+in m/s²; other units are as published.
 Search results are a trimmed projection; the full record from
 specodex_get_product carries datasheet_url so claims can be cited."""
 

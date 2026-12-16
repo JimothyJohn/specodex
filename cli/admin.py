@@ -359,8 +359,9 @@ def build_parser() -> argparse.ArgumentParser:
     # normalize-units (field-scoped canonical units, 2026-12-15)
     p = sub.add_parser(
         "normalize-units",
-        help="Rewrite stored spec units to the canonical unit of each model field "
-        "(actuators: stroke in mm, speed in mm/s, acceleration in m/s²)",
+        help="Re-validate every stored unit field through its model type: "
+        "converts to the field's canonical unit (stroke mm, speed mm/s, "
+        "acceleration m/s², torque Nm, °C …) and removes wrong-quantity values",
     )
     p.add_argument(
         "--stage",
@@ -372,9 +373,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--type",
         dest="types",
         action="append",
-        choices=product_types,
-        help="Product type to migrate (repeatable; default linear_actuator "
-        "and electric_cylinder)",
+        # Only the types whose rows have been dry-run and reviewed. Widening
+        # this re-validates every unit field of another model, and anything
+        # today's unit families reject would be REMOVEd.
+        choices=["linear_actuator", "electric_cylinder"],
+        help="Product type to migrate (repeatable; default both)",
     )
     p.add_argument(
         "--apply",
