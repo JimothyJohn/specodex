@@ -869,9 +869,14 @@ class TestCompatibleActuatorsContract:
 #
 # Rule: a required stroke N is satisfied when stroke (canonical mm) >= N
 # AND (min_stroke is absent / unusable OR min_stroke (mm) <= N). An
-# unusable min_stroke — non-mm unit, non-finite value — is treated like an
-# absent one; an unusable max stroke still excludes (precision over recall).
-# stroke_increment is informational and never enforced.
+# unusable min_stroke — non-length unit, non-finite value — is treated like
+# an absent one; an unusable max stroke still excludes (precision over
+# recall). stroke_increment is informational and never enforced.
+#
+# Since the canonical-units change (2026-12-15) the model converts any
+# length unit (in, m, cm, ft, µm, ...) to mm at construction, so a
+# min_stroke drawn in inches participates in the rule like an mm one; a
+# non-length unit validates to None (= absent).
 # ---------------------------------------------------------------------------
 
 
@@ -879,6 +884,16 @@ _RANGE_FINITE = st.floats(
     min_value=-1e6, max_value=1e6, allow_nan=False, allow_infinity=False
 )
 _NON_MM_LENGTH_UNITS = st.sampled_from(["in", "m", "cm", "ft", "µm"])
+_MM_PER_UNIT = {
+    "mm": 1.0,
+    "in": 25.4,
+    "m": 1000.0,
+    "cm": 10.0,
+    "ft": 304.8,
+    "µm": 0.001,  # U+00B5 micro sign
+    "μm": 0.001,  # U+03BC Greek mu (ValueUnit normalises µ to this)
+}
+_NON_LENGTH_UNITS = st.sampled_from(["N", "kg"])
 # A small shared value pool makes min == N and stroke == N boundary
 # collisions common; the wide float range covers everything else.
 _BOUNDARY_POOL = st.sampled_from([-1.0, 0.0, 0.5, 50.0, 100.0, 450.0, 800.0])
@@ -891,10 +906,13 @@ def _length_or_none(draw: st.DrawFn, *, finite_only: bool) -> Optional[ValueUnit
         if finite_only
         else st.one_of(_RANGE_VALUE, st.sampled_from([math.nan, math.inf, -math.inf]))
     )
-    shape = draw(st.sampled_from(["none", "mm", "mm", "other_unit"]))
+    shape = draw(st.sampled_from(["none", "mm", "mm", "other_unit", "non_length"]))
     if shape == "none":
         return None
-    unit = "mm" if shape == "mm" else draw(_NON_MM_LENGTH_UNITS)
+    if shape == "non_length":
+        unit = draw(_NON_LENGTH_UNITS)
+    else:
+        unit = "mm" if shape == "mm" else draw(_NON_MM_LENGTH_UNITS)
     return ValueUnit(value=draw(values), unit=unit)
 
 
@@ -938,16 +956,42 @@ def _usable_mm(v: Optional[ValueUnit]) -> bool:
     )
 
 
+def _drawn_min_in_mm(drawn: Optional[ValueUnit]) -> Optional[float]:
+    """The drawn min_stroke in mm per the contract factors, or None when
+    the contract makes it absent (no value, non-length unit, non-finite)."""
+    if drawn is None or drawn.value is None or drawn.unit not in _MM_PER_UNIT:
+        return None
+    mm = drawn.value * _MM_PER_UNIT[drawn.unit]
+    return mm if math.isfinite(mm) else None
+
+
 def _oracle_fits(
-    stroke: Optional[ValueUnit], min_stroke: Optional[ValueUnit], n: float
+    stroke: Optional[ValueUnit],
+    drawn_min: Optional[ValueUnit],
+    model_min: Optional[ValueUnit],
+    n: float,
 ) -> bool:
-    """The stroke-range rule, written straight from the contract."""
+    """The stroke-range rule, written straight from the contract.
+
+    The expected min is computed from the *drawn* value, so a model that
+    silently drops or mis-converts min_stroke cannot make the property
+    vacuously true; the exact boundary comparison then uses the model's
+    rounded value, which must agree with the drawn one to rounding."""
+    expected_min = _drawn_min_in_mm(drawn_min)
+    if expected_min is None:
+        assert not _usable_mm(model_min), (drawn_min, model_min)
+    else:
+        assert _usable_mm(model_min), (drawn_min, model_min)
+        assert model_min.value == pytest.approx(expected_min, rel=1e-5, abs=1e-9), (
+            drawn_min,
+            model_min,
+        )
     if not _usable_mm(stroke):
         return False
     if not stroke.value >= n:
         return False
-    if _usable_mm(min_stroke):
-        return min_stroke.value <= n
+    if expected_min is not None:
+        return model_min.value <= n
     return True
 
 
@@ -971,7 +1015,7 @@ class TestCompatibleActuatorsStrokeRangeContract:
         result = compatible_actuators(db, min_stroke_mm=n)
         result_ids = {id(a) for a in result}
         for a, drawn_min in rows:
-            expected = _oracle_fits(a.stroke, drawn_min, n)
+            expected = _oracle_fits(a.stroke, drawn_min, a.min_stroke, n)
             got = id(a) in result_ids
             assert got == expected, (
                 f"N={n!r} stroke={a.stroke!r} min_stroke={drawn_min!r}: "

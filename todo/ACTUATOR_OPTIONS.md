@@ -1,8 +1,9 @@
 # ACTUATOR_OPTIONS — show actuators as configurable series, not a wall of variant rows
 
 > 🔴 needs sign-off — P1 shipped 2026-12-15 (#544, on staging): linear
-> actuators and electric cylinders open collapsed by series. P0 and P2
-> wait on open questions 2 and 3 below.
+> actuators and electric cylinders open collapsed by series. P0 unit
+> normalization shipped 2026-12-15 (this PR; applied to dev and staging).
+> P2 is now environment fields first and waits on open question 4.
 
 ## Why
 
@@ -70,16 +71,49 @@ series; spec-neutral options become list fields.**
   ELECYLINDER line (270 LA variants, 130 EC), "RCP6" has 106 and "RCS4" 102.
   A finer key, such as the model prefix before the lead suffix (`EC-S6`,
   `EC-WS10`), would give rows a buyer can compare.
-- **Units differ within a series,** and the collapsed cell shows
-  "varies": Tolomatic IMA stroke (`mm` + `in`), CSWX speed (`mm/s` +
-  `mm/sec`). This is a pre-existing problem beyond the rollup: the
-  frontend filters read the bare number, so "3 in" already filters as
-  3 mm. The fix is unit normalization on the rows (dev, then staging),
-  not in the UI.
+- **Units — shipped 2026-12-15.** Stroke, min stroke, stroke increment,
+  repeatability, screw diameter and (cylinder) backlash are typed
+  `LengthMM`; lead is `ScrewLead` (mm); speed `LinearSpeed` (mm/s);
+  acceleration `LinearAcceleration` (m/s², `G` × 9.80665). A value of the
+  wrong quantity drops: linear speed in rpm, cylinder `noise_level` in
+  mm/N·m/kg, `service_life` in kg/N, humidity in N. Stored rows were
+  rewritten with `./Quickstart admin normalize-units --stage dev|staging
+  --apply` (conditional per-attribute updates, idempotent). Not touched:
+  50 rows that store a `{min, max}` on a scalar field (cylinder
+  `max_axial_load`, `max_linear_speed`); that's a shape fix, not a unit
+  one. `rated_voltage` `Vac`/`VAC` stays (AC vs DC is information).
 
-### P2 — spec-neutral options as list fields
+### P2 — environment first (Nick, 2026-12-15)
 
-Candidates, each optional on `LinearActuator` and `ElectricCylinder`.
+Nick: "Environment is important, protection of the environment and
+against the environment." Two directions:
+
+- **Against the environment** — ingress protection. `ip_rating` exists on
+  both models but is thin: 36 of 1,562 actuators (all Tolomatic) and 309
+  of 1,131 cylinders (Tolomatic, LinMot, Faulhaber) on dev. IAI sells
+  dust/splash-proof variants as their own series (`RCP6W`, `RCP4W`,
+  `RCP6SW`: 83 cylinder rows and 6 actuator rows) and none carry an IP
+  value.
+- **Of the environment** — cleanroom. `cleanroom_class` is a free string on
+  `LinearActuator` only: 10 rows, all Tolomatic, 4 of them the garbage
+  value `"N"`. IAI's `*CR` series (`RCP4CR`, `RCP5CR`, `RCP6CR`, `RCS3CR`,
+  `RCS3PCR`, `RCS4CR`: 106 actuator rows) carry nothing.
+
+Proposal:
+
+1. `cleanroom_iso_class: Optional[int]` (ISO 14644-1, 1–9; lower is
+   cleaner) on both models, converted from what the vendor prints:
+   "ISO Class 5" → 5; US Fed-Std-209E "Class 10/100/1000" → ISO 4/5/6.
+   The filter is "ISO class ≤ N". The free-string `cleanroom_class` stays
+   until the backfill has run, then goes (that removal is Nick's call).
+2. Backfill `ip_rating` and `cleanroom_iso_class` with the stroke-backfill
+   pattern: two agreeing Gemini reads per series, every value checked
+   against the page's text layer, conditional updates on dev, then
+   staging. Series names (`CR`, `W`) pick the pages to read; they are not
+   the evidence.
+3. Each new field goes in `quality._META_FIELDS` in the same PR (#541).
+
+The spec-neutral list fields below come after environment:
 Each one goes in `quality._META_FIELDS` in the same PR, because a new
 optional field lowers every row's score (#541):
 
@@ -125,11 +159,15 @@ until the rest of this ships.
 
 1. **Rollup default — answered (Nick, 2026-12-15): open collapsed by
    series.** There's no flat toggle; each series expands in place.
-2. **P2 field list:** are brake / motor orientation / cable length the
-   right first three? Or is there an option you filter on in practice
-   (cleanroom, IP variant, guide type) that should come first?
-3. **P0:** which of the three items (fill missing series, split the coarse
-   IAI series, normalize units) should I do?
+2. **P2 field list — answered (Nick, 2026-12-15): environment first,**
+   both protection of the environment (cleanroom) and against it (IP).
+3. **P0 — answered (Nick, 2026-12-15): normalize units.** Shipped. Filling
+   missing series and splitting coarse IAI series stay open.
+4. **P2 environment shape:** is the proposal above right — a numeric
+   `cleanroom_iso_class` plus an `ip_rating` backfill? And does "against
+   the environment" stop at IP, or also cover washdown / food-grade
+   (stainless, H1 grease) and explosion-proof (ATEX)? Those would be
+   booleans or a list field like `environment_ratings`.
 
 ## Triggers
 
