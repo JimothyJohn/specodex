@@ -201,6 +201,10 @@ SPEED_CASES = [
     ("in/s", 2, 50.8),
     ("in/sec", 2, 50.8),
     ("ips", 2, 50.8),
+    ("mm/min", 600, 10.0),
+    ("in/min", 60, 25.4),
+    ("ft/min", 60, 304.8),
+    ("fpm", 1, 5.08),
 ]
 
 
@@ -238,6 +242,13 @@ class TestMaxAcceleration:
             ("mm/s^2", 2500, 2.5),
             ("G", 1, 9.80665),
             ("g", 2, 19.6133),
+            ("m/sec²", 3, 3.0),
+            ("m/sec2", 3, 3.0),
+            ("mm/sec²", 5000, 5.0),
+            ("mm/sec2", 2500, 2.5),
+            ("in/s²", 100, 2.54),
+            ("in/s2", 100, 2.54),
+            ("in/sec²", 100, 2.54),
         ],
     )
     def test_to_m_per_s2(self, unit, value, expected) -> None:
@@ -259,7 +270,7 @@ class TestMaxAcceleration:
 
 @pytest.mark.unit
 class TestNoiseLevel:
-    @pytest.mark.parametrize("unit", ["dB", "dBA", "dB(A)"])
+    @pytest.mark.parametrize("unit", ["dB", "dBA", "dB(A)", "dB (A)", "dBa"])
     def test_decibels_kept(self, unit) -> None:
         out = _build(ElectricCylinder, "noise_level", {"value": 60, "unit": unit})
         _assert_vu(out, 60.0, unit)
@@ -273,7 +284,7 @@ class TestNoiseLevel:
 
 @pytest.mark.unit
 class TestHumidity:
-    @pytest.mark.parametrize("unit", ["%", "%RH"])
+    @pytest.mark.parametrize("unit", ["%", "%RH", "% RH", "%rh"])
     def test_percent_kept(self, unit) -> None:
         out = _build(
             LinearActuator, "operating_humidity_range", {"value": 85, "unit": unit}
