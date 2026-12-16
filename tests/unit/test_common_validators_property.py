@@ -30,6 +30,7 @@ in PR #111; target 3 (``find_spec_pages_by_text``) is a follow-up.
 from __future__ import annotations
 
 import math
+from decimal import Decimal
 from typing import Any
 
 import pytest
@@ -277,6 +278,23 @@ class TestCoerceIpRating:
                 f"_coerce_ip_rating raised {type(exc).__name__}: {exc!r}\ninput: {v!r}"
             )
         assert result is None or isinstance(result, int)
+
+    @given(n=st.integers(min_value=0, max_value=999))
+    @settings(max_examples=200, deadline=None)
+    def test_integral_decimal_yields_that_int(self, n: int) -> None:
+        """DynamoDB returns every number as Decimal; an integral Decimal
+        (however it is scaled) must come back as the same int."""
+        for d in (Decimal(n), Decimal(f"{n}.0"), Decimal(f"{n}.00")):
+            assert _coerce_ip_rating(d) == n
+
+    @given(
+        d=st.decimals(allow_nan=True, allow_infinity=True, places=None).filter(
+            lambda x: not x.is_finite() or x != x.to_integral_value()
+        )
+    )
+    @settings(max_examples=200, deadline=None)
+    def test_non_integral_or_non_finite_decimal_is_none(self, d: Decimal) -> None:
+        assert _coerce_ip_rating(d) is None
 
 
 # ---------------------------------------------------------------------------

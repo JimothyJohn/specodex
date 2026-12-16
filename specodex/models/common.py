@@ -493,6 +493,7 @@ def _coerce_ip_rating(v: Any) -> Any:
 
     Accepts:
         int  54              → 54
+        Decimal("54")        → 54 (DynamoDB read paths; non-integral → None)
         str  "54"            → 54
         str  "IP54" / "ip54" → 54
         dict {"value": 54}   → 54 (legacy TS serialisation)
@@ -507,6 +508,12 @@ def _coerce_ip_rating(v: Any) -> Any:
         return None
     if isinstance(v, int):
         return v
+    # DynamoDB returns every number as Decimal; without this a read →
+    # write round-trip (admin promote) silently erases the rating.
+    if isinstance(v, Decimal):
+        if v.is_finite() and v == v.to_integral_value():
+            return int(v)
+        return None
     if isinstance(v, str):
         s = v.strip().upper().removeprefix("IP").strip()
         try:
