@@ -272,6 +272,7 @@ $RECYCLE.BIN/
 !/.claude/
 /.claude/*
 !/.claude/rules/
+!/.claude/verify.sh
 *.vscode/
 *.devcontainer/
 schema/
