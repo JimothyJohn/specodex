@@ -83,7 +83,7 @@ class LinearActuator(ProductBase):
         None, description="Maximum linear speed (e.g., in mm/s)"
     )
     max_acceleration: LinearAcceleration = Field(
-        None, description="Maximum linear acceleration (e.g., in mm/s²)"
+        None, description="Maximum linear acceleration (e.g., in m/s² or G)"
     )
     positioning_repeatability: LengthMM = Field(
         None, description="Repeatability of positioning (e.g., in mm)"

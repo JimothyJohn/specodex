@@ -194,6 +194,41 @@ class TestPlan:
         )
         assert plan_unit_update(row) == ({}, [])
 
+    @pytest.mark.parametrize(
+        "ptype,attr",
+        [
+            ("linear_actuator", "ip_rating"),
+            ("electric_cylinder", "ip_rating"),
+            ("linear_actuator", "series"),
+            ("electric_cylinder", "series"),
+            ("linear_actuator", "cleanroom_class"),
+            ("linear_actuator", "encoder_feedback_support"),
+            ("electric_cylinder", "encoder_feedback_support"),
+            ("linear_actuator", "compatible_motor_mounts"),
+            ("linear_actuator", "motor_type"),
+            ("electric_cylinder", "motor_type"),
+            ("electric_cylinder", "fieldbus"),
+            ("linear_actuator", "type"),
+            ("linear_actuator", "actuation_mechanism"),
+        ],
+    )
+    def test_unit_dict_on_non_measurement_field_never_planned(
+        self, ptype, attr
+    ) -> None:
+        # Only ValueUnit / MinMaxUnit fields are planned. A stray
+        # {"value", "unit"} on an int / str / list field is left alone and
+        # planning must not raise.
+        make = _la if ptype == "linear_actuator" else _ec
+        row = make(
+            "stray",
+            stroke={"value": D("3"), "unit": "in"},
+            **{attr: {"value": D("65"), "unit": "IP"}},
+        )
+        to_set, to_remove = plan_unit_update(row)
+        assert attr not in to_set and attr not in to_remove, (to_set, to_remove)
+        # The real measurement on the same row is still planned.
+        assert to_set.get("stroke") == {"value": 76.2, "unit": "mm"}
+
     def test_unknown_product_type(self) -> None:
         row = {**LA_INCH, "product_type": "not_a_type"}
         assert plan_unit_update(row) == ({}, [])
@@ -437,3 +472,30 @@ class TestCli:
     def test_stage_required(self) -> None:
         with pytest.raises(SystemExit):
             build_parser().parse_args(["normalize-units"])
+
+    def test_type_outside_migration_scope_rejected(self) -> None:
+        with pytest.raises(SystemExit):
+            build_parser().parse_args(
+                ["normalize-units", "--stage", "dev", "--type", "motor"]
+            )
+
+    def test_unknown_type_rejected(self) -> None:
+        with pytest.raises(SystemExit):
+            build_parser().parse_args(
+                ["normalize-units", "--stage", "dev", "--type", "not_a_type"]
+            )
+
+    def test_repeated_type_parses_to_both(self) -> None:
+        args = build_parser().parse_args(
+            [
+                "normalize-units",
+                "--stage",
+                "dev",
+                "--type",
+                "linear_actuator",
+                "--type",
+                "electric_cylinder",
+            ]
+        )
+        lists = [v for v in vars(args).values() if isinstance(v, list)]
+        assert ["linear_actuator", "electric_cylinder"] in lists, vars(args)

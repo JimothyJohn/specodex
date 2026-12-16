@@ -32,6 +32,20 @@ from specodex.models.linear_actuator import LinearActuator
 
 MODELS = {"linear_actuator": LinearActuator, "electric_cylinder": ElectricCylinder}
 
+# Model fields that are not ValueUnit / MinMaxUnit: a {"value", "unit"} dict
+# stored there must never be planned (and must not crash planning).
+NON_MEASUREMENT_FIELDS = {
+    "ip_rating",
+    "series",
+    "cleanroom_class",
+    "encoder_feedback_support",
+    "compatible_motor_mounts",
+    "motor_type",
+    "fieldbus",
+    "type",
+    "actuation_mechanism",
+}
+
 # Fields this change canonicalises, plus temperature/torque that already were.
 IN_SCOPE = {
     "linear_actuator": [
@@ -120,6 +134,18 @@ UNITS = st.one_of(
             "inches",
             "mm/s/s",
             "",
+            "mm/min",
+            "in/min",
+            "ft/min",
+            "fpm",
+            "m/sec²",
+            "mm/sec2",
+            "in/s²",
+            "in/sec²",
+            "dB (A)",
+            "dBa",
+            "% RH",
+            "%rh",
         ]
     ),
     st.text(max_size=8),
@@ -172,6 +198,7 @@ def ddb_rows(draw, in_scope_only: bool = False):
             set(IN_SCOPE["linear_actuator"])
             | set(IN_SCOPE["electric_cylinder"])
             | {"dimensions", "weight", "max_dimension", "mystery", "rated_torque"}
+            | NON_MEASUREMENT_FIELDS
         )
     attrs = draw(
         st.dictionaries(st.sampled_from(names), SPEC_ATTR, max_size=6)
@@ -255,6 +282,7 @@ class TestPlanProperties:
                 "weight",
                 "max_dimension",
                 "mystery",
+                *NON_MEASUREMENT_FIELDS,
             }
             if model is not None:
                 assert attr in model.model_fields, attr

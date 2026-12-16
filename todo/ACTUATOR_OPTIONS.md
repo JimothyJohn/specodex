@@ -82,6 +82,14 @@ series; spec-neutral options become list fields.**
   50 rows that store a `{min, max}` on a scalar field (cylinder
   `max_axial_load`, `max_linear_speed`); that's a shape fix, not a unit
   one. `rated_voltage` `Vac`/`VAC` stays (AC vs DC is information).
+  Applied: dev 473 rows, staging 483, 0 conflicts; a re-run plans 0.
+  Left over: Tolomatic 22/25 cylinder strokes were extracted as `39.4 in`
+  (the catalog's rounded imperial column), which converts to 1000.76 mm
+  beside sibling rows at `1000 mm`, so those series still show "varies".
+  Tolomatic cylinder rows also look column-misaligned at extraction (the
+  dropped noise/service-life values were torques and masses; IMA "speed"
+  was motor rpm; IMA22–55 lead 0.1 mm). Worth a re-extract of those
+  Tolomatic catalogs rather than more cleanup rules.
 
 ### P2 — environment first (Nick, 2026-12-15)
 

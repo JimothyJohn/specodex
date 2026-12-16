@@ -803,7 +803,12 @@ def _converting_value_unit(
             return None
         converted = convert_field_unit(v.value, v.unit, table, canonical)
         if converted is None:
-            return v if keep_unknown else None
+            if keep_unknown:
+                return v
+            logger.warning(
+                "%s field: dropping %s %r (not a %s unit)", name, v.value, v.unit, name
+            )
+            return None
         return ValueUnit(value=converted[0], unit=converted[1])
 
     marker = ValueUnitMarker(
@@ -812,12 +817,15 @@ def _converting_value_unit(
     return Annotated[Optional[ValueUnit], BeforeValidator(_coerce), marker]
 
 
-def _filtered_value_unit(keep: Callable[[str], bool]):
+def _filtered_value_unit(name: str, keep: Callable[[str], bool]):
     """A generic ValueUnit field that drops values whose unit fails ``keep``."""
 
     def _coerce(v: Any) -> Any:
         v = _lenient_value_unit_coerce(v)
-        if v is None or not keep(v.unit):
+        if v is None:
+            return None
+        if not keep(v.unit):
+            logger.warning("%s field: dropping %s %r", name, v.value, v.unit)
             return None
         return v
 
@@ -852,12 +860,17 @@ LinearSpeed = _converting_value_unit("linear_speed", "mm/s", LINEAR_SPEED_TO_MM_
 LinearAcceleration = _converting_value_unit(
     "linear_acceleration", "m/s²", LINEAR_ACCEL_TO_M_S2
 )
-NoiseLevel = _filtered_value_unit(lambda u: u in {"dB", "dBA", "dB(A)"})
-RelativeHumidity = _filtered_value_unit(lambda u: u in {"%", "%RH"})
+NoiseLevel = _filtered_value_unit(
+    "noise_level", lambda u: u in {"dB", "dBA", "dB(A)", "dB (A)", "dBa"}
+)
+RelativeHumidity = _filtered_value_unit(
+    "humidity", lambda u: u in {"%", "%RH", "% RH", "%rh"}
+)
 # Service life is hours, cycles, km, "million welds"… — open-ended, so only
 # a value carrying a mass/force/torque unit (a misplaced spec) is dropped.
 ServiceLife = _filtered_value_unit(
-    lambda u: not (MASS.contains(u) or FORCE.contains(u) or TORQUE.contains(u))
+    "service_life",
+    lambda u: not (MASS.contains(u) or FORCE.contains(u) or TORQUE.contains(u)),
 )
 
 

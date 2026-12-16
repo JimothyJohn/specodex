@@ -19,13 +19,24 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field
 from functools import lru_cache
-from typing import Annotated, Any, Dict, Iterable, List, Optional, Tuple
+from typing import (
+    Annotated,
+    Any,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Tuple,
+    get_args,
+    get_origin,
+)
 
 from botocore.exceptions import ClientError
 from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from specodex.admin.envelope_migration import _from_dynamo, to_dynamo
 from specodex.config import SCHEMA_CHOICES
+from specodex.models.common import MinMaxUnit, ValueUnit
 
 DEFAULT_TYPES: Tuple[str, ...] = ("linear_actuator", "electric_cylinder")
 # The envelope attributes have their own migration (admin normalize-envelope,
@@ -33,14 +44,38 @@ DEFAULT_TYPES: Tuple[str, ...] = ("linear_actuator", "electric_cylinder")
 _ENVELOPE_ATTRS = frozenset({"dimensions", "weight", "max_dimension"})
 
 
+def _contains_list(annotation: Any) -> bool:
+    """True when a list appears anywhere in the annotation (Optional[List[X]])."""
+    if get_origin(annotation) in (list, List):
+        return True
+    return any(_contains_list(arg) for arg in get_args(annotation))
+
+
+def _is_unit_type(annotation: Any) -> bool:
+    """True for ValueUnit / MinMaxUnit, bare or inside Optional/Union."""
+    if isinstance(annotation, type) and issubclass(annotation, (ValueUnit, MinMaxUnit)):
+        return True
+    return any(_is_unit_type(arg) for arg in get_args(annotation))
+
+
 @lru_cache(maxsize=None)
 def _field_adapter(product_type: str, name: str) -> Optional[TypeAdapter]:
+    """The field's own validator, for unit-bearing scalar fields only.
+
+    Any other field (an int ``ip_rating``, a str, a list) returns None and is
+    never planned: re-validating a stray dict there would yield a non-unit
+    value or None, and None means REMOVE.
+    """
     model = SCHEMA_CHOICES.get(product_type)
     if model is None:
         return None
     info = model.model_fields.get(name)
-    if info is None:
+    if info is None or _contains_list(info.annotation):
         return None
+    if not _is_unit_type(info.annotation):
+        return None
+    if not info.metadata:
+        return TypeAdapter(info.annotation)
     return TypeAdapter(Annotated[(info.annotation, *info.metadata)])
 
 
@@ -55,9 +90,9 @@ def _canonical(adapter: TypeAdapter, raw: Dict[str, Any]) -> Optional[Dict[str, 
         return None
     if out is None:
         return None
-    if isinstance(out, BaseModel):
-        return out.model_dump(mode="json", exclude_none=True)
-    return None  # not a unit-bearing type; caller leaves it alone
+    if not isinstance(out, BaseModel):  # _field_adapter admits unit fields only
+        raise TypeError(f"unit field validated to {type(out).__name__}")
+    return out.model_dump(mode="json", exclude_none=True)
 
 
 def plan_unit_update(item: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
