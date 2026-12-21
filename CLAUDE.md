@@ -4,6 +4,10 @@ Cross-vendor industrial product specs (motors, drives, gearheads, contactors, ac
 
 One line per rule here. Longer checklists load on demand from `.claude/rules/` when you touch matching files (index at the bottom). The global `~/.claude/CLAUDE.md` always applies; this file only adds what is specific to this repo.
 
+Tier: prod
+
+That line puts this repo on the hardened path in `~/.claude/CLAUDE.md` ("Two speeds"): PR into `dev` on a green `gate`, `/verify` and its stamp before every push, the reviewer on each change. It is Nick's to add or remove.
+
 ## Stack
 
 - **Python ≥ 3.12** (`specodex/`, `cli/`, `scripts/`): `uv`, `ruff`, `pytest` + `hypothesis`, `mypy`. Pydantic models per product type under `specodex/models/`, auto-discovered by `specodex/config.py:_discover_schema_models`.
