@@ -6,9 +6,9 @@ Status: 📐 not started. Depends on:
 - SES verified-identity sender for welcome / receipt emails —
   ⏳ stranded on `feat-auth-phase5a-ses` (see [PHASE5_RECOVERY.md](PHASE5_RECOVERY.md)).
   Bouncing the welcome on a $50/mo invoice is bad.
-- WAF rate-limit layer — ✅ shipped (auth Phase 5b on master). The
-  data plane has a floor before any external-facing reader can hit
-  it.
+- WAF rate-limit layer — ✅ shipped (auth Phase 5b on master), but off
+  by default since 2026-12 (cost). Set `WAF_ENABLED=true` on prod before
+  any external-facing reader can hit the data plane.
 - The existing `stripe/` (Rust) or `stripe_py/` (Python port — see
   [PYTHON_STRIPE.md](PYTHON_STRIPE.md)) Lambda actually deployed and
   live. Today the Rust Lambda is unwired to the production stack.

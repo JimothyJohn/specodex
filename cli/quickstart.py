@@ -884,6 +884,12 @@ def deploy_environment(
         if val:
             deploy_env[key] = val
 
+    # Off by default in the CDK, so a value set in app/.env.<stage> has to
+    # reach it or turning the edge WAF on would silently do nothing.
+    waf = os.environ.get("WAF_ENABLED") or stage_env.get("WAF_ENABLED")
+    if waf:
+        deploy_env["WAF_ENABLED"] = waf
+
     # Prod must have domain config — refuse to deploy without it
     if stage == "prod":
         missing = [k for k in required_domain_keys if k not in deploy_env]

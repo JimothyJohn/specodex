@@ -81,7 +81,12 @@ export class FrontendStack extends cdk.Stack {
     // and in 60 days on prod neither rate limit fired once (2026-12
     // cost audit). WAF_ENABLED=true turns it back on. While it is off
     // nothing in this repo rate-limits the API per IP.
-    const wafEnabled = (process.env.WAF_ENABLED ?? '').toLowerCase() === 'true';
+    // Strict on purpose: `1` or `yes` must not deploy without a WAF.
+    const wafFlag = (process.env.WAF_ENABLED ?? '').toLowerCase();
+    if (wafFlag && wafFlag !== 'true' && wafFlag !== 'false') {
+      throw new Error(`WAF_ENABLED must be 'true' or 'false', got '${process.env.WAF_ENABLED}'`);
+    }
+    const wafEnabled = wafFlag === 'true';
     const siteWebAcl = wafEnabled
       ? new SiteWebAcl(this, 'EdgeAcl', {
           stage: config.stage,

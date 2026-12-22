@@ -99,9 +99,14 @@ describe('FrontendStack WAF gating', () => {
     t.resourceCountIs('AWS::WAFv2::WebACL', 1);
   });
 
-  it.each(['0', 'no', 'yes', '1', ''])('WAF_ENABLED=%p is not true, so the ACL stays off', (value) => {
-    process.env.WAF_ENABLED = value;
+  it('an empty WAF_ENABLED (an unset CI variable) keeps it off', () => {
+    process.env.WAF_ENABLED = '';
     templateFor('prod').resourceCountIs('AWS::WAFv2::WebACL', 0);
+  });
+
+  it.each(['0', 'no', 'yes', '1', 'on'])('WAF_ENABLED=%p fails the synth instead of silently deploying without a WAF', (value) => {
+    process.env.WAF_ENABLED = value;
+    expect(() => templateFor('prod')).toThrow(/WAF_ENABLED must be/);
   });
 
   it('WAF_ENABLED=false keeps it off on prod', () => {
