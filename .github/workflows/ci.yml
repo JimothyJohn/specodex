@@ -598,6 +598,8 @@ jobs:
           DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
           CERTIFICATE_ARN: ${{ secrets.CERTIFICATE_ARN }}
           HOSTED_ZONE_NAME: ${{ secrets.HOSTED_ZONE_NAME }}
+          # Actions variable; unset means no edge WAF.
+          WAF_ENABLED: ${{ vars.WAF_ENABLED }}
         run: ./Quickstart deploy --stage prod
 
       - name: Upload cdk.out on failure

@@ -1,9 +1,8 @@
 /**
  * FrontendStack WAF gating synth assertions.
  *
- * The edge WAF is prod-only by default (standing fees vs. near-zero
- * dev/staging traffic — 2026-08 cost audit); WAF_ENABLED overrides in
- * both directions. Synths the real FrontendStack so the gate is tested
+ * The edge WAF is off on every stage by default (standing fees vs.
+ * near-zero traffic — 2026-12 cost audit); WAF_ENABLED=true turns it on. Synths the real FrontendStack so the gate is tested
  * where it lives, not re-implemented in the test.
  */
 
@@ -71,7 +70,14 @@ function templateFor(stage: string): Template {
 }
 
 describe('FrontendStack WAF gating', () => {
-  it('attaches the edge ACL on prod by default', () => {
+  it('omits the edge ACL (and its alarms) on prod by default', () => {
+    const t = templateFor('prod');
+    t.resourceCountIs('AWS::WAFv2::WebACL', 0);
+    t.resourceCountIs('AWS::CloudWatch::Alarm', 0);
+  });
+
+  it('WAF_ENABLED=true turns the edge ACL on for prod', () => {
+    process.env.WAF_ENABLED = 'true';
     const t = templateFor('prod');
     t.resourceCountIs('AWS::WAFv2::WebACL', 1);
   });
@@ -93,7 +99,17 @@ describe('FrontendStack WAF gating', () => {
     t.resourceCountIs('AWS::WAFv2::WebACL', 1);
   });
 
-  it('WAF_ENABLED=false remains the break-glass off switch on prod', () => {
+  it('an empty WAF_ENABLED (an unset CI variable) keeps it off', () => {
+    process.env.WAF_ENABLED = '';
+    templateFor('prod').resourceCountIs('AWS::WAFv2::WebACL', 0);
+  });
+
+  it.each(['0', 'no', 'yes', '1', 'on'])('WAF_ENABLED=%p fails the synth instead of silently deploying without a WAF', (value) => {
+    process.env.WAF_ENABLED = value;
+    expect(() => templateFor('prod')).toThrow(/WAF_ENABLED must be/);
+  });
+
+  it('WAF_ENABLED=false keeps it off on prod', () => {
     process.env.WAF_ENABLED = 'false';
     const t = templateFor('prod');
     t.resourceCountIs('AWS::WAFv2::WebACL', 0);

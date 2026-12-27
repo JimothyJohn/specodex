@@ -22,6 +22,10 @@ queries:
 query-filters:
   # `js/missing-rate-limiting` repository-wide.
   #
+  # Accepted risk: the edge WAF is off by default since 2026-12 (cost), so
+  # nothing rate-limits per IP unless the stack deploys with
+  # WAF_ENABLED=true. The rest of this note applies when it is on.
+  #
   # Rate-limiting is enforced at the CloudFront edge by the WAF web ACL
   # provisioned in Phase 5b (`app/infrastructure/lib/waf/site-web-acl.ts`).
   # Defaults: 600 req/IP/5min for the read API, 60 req/IP/5min for

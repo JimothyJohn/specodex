@@ -76,15 +76,17 @@ export class FrontendStack extends cdk.Stack {
     }
 
     // Edge WAF (Phase 5b). Rate limits + AWS managed common rules.
-    // Prod-only by default: WAF standing fees are ~$8/mo per stage
-    // ($5 ACL + $1/rule) regardless of traffic, and dev/staging see a
-    // few hundred requests a day (2026-08 cost audit). WAF_ENABLED
-    // overrides in both directions — false is the break-glass switch
-    // if a rule blocks legitimate prod traffic, true restores the old
-    // WAF-on-every-stage behavior.
-    const wafEnabled = process.env.WAF_ENABLED
-      ? process.env.WAF_ENABLED.toLowerCase() !== 'false'
-      : config.stage === 'prod';
+    // Off by default on every stage, prod included: WAF standing fees
+    // are ~$8/mo per stage ($5 ACL + $1/rule) regardless of traffic,
+    // and in 60 days on prod neither rate limit fired once (2026-12
+    // cost audit). WAF_ENABLED=true turns it back on. While it is off
+    // nothing in this repo rate-limits the API per IP.
+    // Strict on purpose: `1` or `yes` must not deploy without a WAF.
+    const wafFlag = (process.env.WAF_ENABLED ?? '').toLowerCase();
+    if (wafFlag && wafFlag !== 'true' && wafFlag !== 'false') {
+      throw new Error(`WAF_ENABLED must be 'true' or 'false', got '${process.env.WAF_ENABLED}'`);
+    }
+    const wafEnabled = wafFlag === 'true';
     const siteWebAcl = wafEnabled
       ? new SiteWebAcl(this, 'EdgeAcl', {
           stage: config.stage,
